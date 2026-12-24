@@ -167,11 +167,16 @@ window.startDefense10=function(api){
    if(t>=6.35){ended=true;resolve()}
   },'Red advances from the right. Hold the blue trench.')
  }
+ let seenBreach=false;
  function resolve(){
+  if(state.thru&&!seenBreach){seenBreach=true;api.breach(()=>tally(true));return}
+  tally(false)
+ }
+ function tally(close){
   breaks+=state.thru;
-  const hits=Math.min(Math.max(0,api.fit-dead-hurt),2+state.thru+wave);
-  const killed=Math.floor((hits+wave)/3);
-  dead+=killed;hurt+=hits-killed;
+  const hits=Math.min(Math.max(0,api.fit-dead-hurt),2+state.thru+wave+(close?2:0));
+  const killed=Math.min(hits,Math.max(close?3:0,Math.floor((hits+wave)/3)));
+  dead+=killed;hurt+=hits-killed;api.loss(dead+hurt);
   const held=breaks<limit,done=!held||wave===1;
   const reason=state.thru?'Uncovered gaps let attackers reach the trench.':'Shells could still hit men under cover.';
   const next=()=>{

@@ -16,7 +16,7 @@ function quiet(){
  for(const source of sounding)try{source.stop()}catch{}
  sounding.clear();$('hear').classList.remove('live')
 }
-function play(id,gain=.4,spoken=false){
+function play(id,gain=.4,spoken=false,offset=0){
  if(muted||paused||!mixer||!id)return;
  const data=spoken?narrator[id]?.[1]:clips[id];if(!data)return;
  const key=(spoken?'v':'s')+id,stamp=serial;
@@ -30,10 +30,10 @@ function play(id,gain=.4,spoken=false){
   src.buffer=buffer;vol.gain.value=gain;src.connect(vol);vol.connect(mixer.destination);sounding.add(src);
   if(spoken)$('hear').classList.add('live');
   src.onended=()=>{sounding.delete(src);if(spoken&&stamp===serial)$('hear').classList.remove('live')};
-  src.start()
+  src.start(0,offset)
  })
 }
-function speak(){if(view.voice)play(view.voice,.98,true)}
+function speak(){if(view.story&&blood)play('story',.96,false,time);else if(view.voice)play(view.voice,.98,true)}
 function soldierCount(n){
  const v=String(Math.round(n));if($('nFit').textContent!==v)$('nFit').textContent=v
 }
@@ -73,7 +73,7 @@ function actualArt(){
  const k=view.art;
  if(k==='map')return blood?'mapfx':'map';
  if(k==='side')return blood&&(!view.hit||time>=1.10)?'sidefx':'side';
- if(!blood)return ({loss:'quiet',crossfire:'field',germanfire:'advance',volley:'defend'})[k]||k;
+ if(!blood)return ({breach:'bay',scarf:'bay',last:'bay',grapple:'bay',loss:'quiet',crossfire:'field',germanfire:'advance',volley:'defend'})[k]||k;
  return k
 }
 function backdrop(){
@@ -93,7 +93,7 @@ function show(o){
  $('status').classList.toggle('long',o.title?.length>27);
  $('hear').disabled=!o.voice;
  $('hear').querySelector('span').textContent=muted?'Unmute':'Listen';
- $('meter').hidden=!o.meters;moveMeter(S.distance);soldierCount(countFit());
+ $('meter').hidden=!o.meters;moveMeter(S.distance);soldierCount(countFit()-(S.defLoss||0));
  bar.hidden=!o.duration;bar.firstElementChild.style.transform='scaleX(0)';
  if(o.buttons?.length){
   choices.className='orders';chooseButtons(o.buttons,!!o.confirm,!!o.lanes);notice(o.hint)
@@ -121,7 +121,7 @@ function render(){
 }
 function loop(ms){
  if(ready&&!paused&&ms-lastFrame>29){
-  time+=Math.min(.28,Math.max(0,(ms-prev)/1000));prev=lastFrame=ms;render()
+  time+=Math.min(view.story?12.25:.28,Math.max(0,(ms-prev)/1000));prev=lastFrame=ms;render()
  }
  requestAnimationFrame(loop)
 }
@@ -134,7 +134,9 @@ function home(){
 }
 function brief(){
  show({art:'intro',title:'Take the trench',voice:'intro',hint:'Discuss each order. Tap once to preview, twice to commit.',
- buttons:[{title:'Full mission',sub:'30 min · Begin in the trenches',gold:true,tap:waiting},opt('Attack only','Skip trench life',()=>{S.short=true;orders()})]})
+ buttons:[{title:'Full mission',sub:'30 min · Begin in the trenches',gold:true,tap:waiting},opt('Attack only','Skip trench life',()=>{S.short=true;orders()}),
+ opt('Trench fight','Start at the corner',()=>{S.short=true;S.furthest=S.distance=180;S.round=1;casualties(19);record('Crossing','Start at the trench · 19 already hit.');corner()}),
+ opt('German assault','Watch the scene',()=>breach(brief))]})
 }
 function decide(art,title,voice,hint,buttons,opt={}){
  show({art,title,voice,hint,buttons,confirm:true,...opt})
@@ -260,7 +262,7 @@ function exchange(meters,hits){
  film('field','The crossing','The advance continues under fire.',6.5,()=>{
   casualties(hits);S.distance=meters;S.furthest=meters;
   record('Push '+S.round,meters+' m reached · '+hits+' more hit.');
-  if(meters>=180)settle(true);else if(blood&&S.round===1)flashScene('crossfire','Pinned down',S.cause,pressOn);else pressOn()
+  if(meters>=180)corner();else if(blood&&S.round===1)flashScene('crossfire','Pinned down',S.cause,pressOn);else pressOn()
  },(c,t)=>{
   firefight10(c,t,blood);
   const p=Math.min(1,t/6.4);moveMeter(start+(meters-start)*p);soldierCount(fit-hits*Math.max(0,(p-.35)/.65))
@@ -279,11 +281,56 @@ function pressOn(){
  arr.push(opt('Withdraw','End attack · give up ground',()=>settle(false),'Return to your original trench.'));
  decide('push',left+' m to go','push',S.cause,arr,{meters:true})
 }
+function corner(){
+ S.reinforcing=!!dice(2);
+ decide('grapple','Inside the trench','corner',
+  S.reinforcing?'Boots approaching from the German support line.':'One defender. Your second man is just behind you.',[
+   opt('Rush the bend','Fast · first man exposed',()=>clash(0),'Reach the corner before more men arrive.'),
+   opt('Wait for backup','More support · lose time',()=>clash(1),'Risk more defenders reaching the corner.')
+  ])
+}
+function clash(plan){
+ const hits=(plan?(S.reinforcing?6:1):(S.reinforcing?2:5))+dice(2),fit=countFit();
+ const why=plan?(S.reinforcing?'More defenders arrived while you waited.':'The two men reached the corner together.'):(S.reinforcing?'You got there before the reinforcements.':'The first man went in alone and fell.');
+ film('bay','Hand-to-hand combat',plan?'A second man joins the struggle.':'The first man rounds the bend alone.',8,()=>{
+  casualties(hits);
+  record('Inside the trench',why+' '+hits+' hit in close fighting.');
+  S.close=hits;S.reason=why;settle(true)
+ },(g,t)=>{
+   melee11(g,t,plan,blood);
+   soldierCount(fit-hits*Math.min(1,Math.max(0,(t-2.8)/4.25)))
+ },[[0,'grapple',.78],[1.35,'lock',.17],[4.8,'lock',.18],[6.21,'lock',.2]])
+}
+function breach(done){
+ const seq=[
+  ['breach','The counterattack','German troops drop in with spades and rifles.'],
+  ['scarf','At the bend','The man in the blue scarf strikes back with his bayonet.'],
+  ['last','A second rifleman','Another German fires. The man in the blue scarf is killed.']
+ ];
+ let last='';
+ film('breach',seq[0][1],seq[0][2],12.25,done,(c,t)=>{
+   const i=t<4.25?0:t<8.3?1:2,[pic,head,sub]=seq[i];
+   if(last!==pic+blood){
+     last=pic+blood;view.art=pic;backdrop();$('status').textContent=head;
+     choices.textContent=blood?sub:['German troops break into one section.','The defenders fight at close quarters.','Men on both sides fall in the struggle.'][i]
+   }
+   if(!blood){melee11(c,Math.min(t*.666,8),0,false);return}
+   mood10(c,'battle',t);
+   const u=i===0?t-.28:t-8.44;
+   if(i!==1&&u>=0&&u<.55){
+     c.save();c.translate(i===0?1524:793,i===0?397:301);
+     c.globalCompositeOperation='lighter';
+     const size=105+112*u,g=c.createRadialGradient(0,0,2,0,0,size);
+     g.addColorStop(0,'#ffcf66');g.addColorStop(.28,'#ff8c3777');g.addColorStop(1,'#ff6b1d00');
+     c.globalAlpha=Math.pow(1-u/.55,4);c.fillStyle=g;c.fillRect(-size,-size,size*2,size*2);c.restore()
+   }
+ },[[0,'grapple',.25],[.28,'volley',.2],[4.37,'lock',.23],[8.44,'volley',.26],[10.88,'boom',.14]],{story:true})
+}
 function settle(won){
  S.captured=won;S.settled=true;S.distance=won?180:0;
  const pic=won?'taken':'fallback';
  record('Assault',won?'The first trench fell.':'The company withdrew from '+S.furthest+' m.');
- card(pic,won?'Trench taken':'Withdrawal complete',pic,'Attack over · '+S.dead+' killed · '+S.hurt+' wounded','Help the wounded',rescue,'Decide when to bring them back')
+ card(pic,won?'Trench taken':'Withdrawal complete',pic,(won?S.reason+' ':'Attack over. ')+S.dead+' killed · '+S.hurt+' wounded','Help the wounded',rescue,'Decide when to bring them back')
 }
 function rescue(){
  if(!S.settled)return;
@@ -337,12 +384,12 @@ function deployment(){
 function defense(){
  let first=true;
  startDefense10({fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
-  sayEffect:play,show:(title,buttons,draw,hint,voice)=>{
+  sayEffect:play,breach,loss:n=>{S.defLoss=n},show:(title,buttons,draw,hint,voice)=>{
    const lanes=buttons[0]?.title?.startsWith('A ·');
    show({title,buttons,draw,hint,art:'map',lanes,voice:first?'wave':voice});
    first=false
   },end:({dead,hurt,held,breaks,summary})=>{
-   S.dead+=dead;S.hurt+=hurt;S.held=S.captured&&held;S.stopped=held;
+   S.defLoss=0;S.dead+=dead;S.hurt+=hurt;S.held=S.captured&&held;S.stopped=held;
    S.summary=summary;record('Defense',summary);
    card('loss',S.held?'Captured trench held':held?'Original line held':'Forced to retreat',null,
    'Counterattack · '+dead+' killed · '+hurt+' wounded','Zoom out',zoom,'See the cost of the attack')
