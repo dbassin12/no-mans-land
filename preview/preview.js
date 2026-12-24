@@ -56,7 +56,7 @@ function mixScene(hard=false){
  const art=view.art;
  const battle=[...terrain,'bombard17','orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
  const combat=battle&&view.title!=='Rescue underway'&&view.title!=='After dark';
- const fx=art==='rats'?'rats':['boots','flood','works13','mail13','dusk13'].includes(art)?'rain':
+ const fx=art==='rats'?'rats':['boots','foot19','flood','works13','mail13','dusk13'].includes(art)?'rain':
   ['night','wire13','watch13'].includes(art)?'night15':
   ['ration13','kit13','relief13','supply'].includes(art)?'party15':
   combat||['signal','gas','pigeon13'].includes(art)?'front':'dugout';
@@ -204,8 +204,8 @@ function backdrop(){
 }
 function prefetch(art){
  const next={
-  intro:['waiting','orders','bay','grapple','breach','scarf','last'], waiting:['rats','orders','mail13','watch13'],rats:['clean','ration13'],clean:['flood','boots','baths13'],
-  mail13:['rats'],ration13:['clean'],baths13:['flood','boots'],relief13:['night','gas','signal'],
+  intro:['waiting','orders','bay','grapple','breach','scarf','last'], waiting:['rats','orders','mail13','watch13'],rats:['clean','ration13'],clean:['flood','boots','baths13','foot19'],
+  mail13:['rats'],ration13:['clean'],baths13:['flood','boots','foot19'],foot19:['boots','flood'],relief13:['night','gas','signal'],
   boots:['night','gas','signal','relief13'],flood:['night','gas','signal','relief13'],night:['waiting','watch13'],signal:['waiting','watch13'],gas:['waiting','supply','watch13'],
   watch13:['wire13'],wire13:['kit13'],kit13:['orders','craters'],dusk13:['pigeon13','gas'],pigeon13:['supply','gas'],works13:['advance','volley','defend'],
   orders:['craters','gap','ruins'],craters:['field','push'],gap:['field','germanfire'],ruins:['field','push'],
@@ -223,6 +223,10 @@ function show(o){
  quiet();view=o;panel++;time=0;prev=performance.now();lastFrame=0;
  choices.replaceChildren();pins.replaceChildren();report.hidden=true;
  $('stage').classList.toggle('opening',!!o.opening);
+ $('footHelp').hidden=!o.opening;
+ $('stage').classList.toggle('inspection',!!o.inspection);
+ $('stage').classList.toggle('prevention',o.inspection==='prevention');
+ $('medic').hidden=!o.inspection;
  $('explain').hidden=!(o.opening||o.defenseHelp);
  $('evidence').hidden=!o.evidence;
  if(o.evidence)$('evidence').innerHTML=o.evidence.map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
@@ -293,7 +297,7 @@ function checkpoint(){
  if(!S.mode||S.ended||restoring)return;
  try{
   if(S.orders.length>180){clearSave();return}
-  sessionStorage.setItem(saveKey,JSON.stringify({layout:17,classic:!!S.classic,mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,voteElapsed:view.timer?vote.elapsed():0}))
+  sessionStorage.setItem(saveKey,JSON.stringify({layout:17,classic:!!S.classic,mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,inspection:view.inspection,voteElapsed:view.timer?vote.elapsed():0}))
  }catch{}
 }
 function clearSave(){try{sessionStorage.removeItem(saveKey)}catch{}}
@@ -342,7 +346,11 @@ function restore(a){
     if(n<orders.length){if(orders[n]!==0)throw Error('Invalid deployment');orders.splice(n,1)}
    }
    if(n===orders.length){
-    S.orders=orders;restoring=false;prev=performance.now();time=0;
+    S.orders=orders;
+    if(a.inspection && view.confirm && ['boots','flood'].includes(view.art)){
+     inspectFeet(true,a.inspection==='prevention')
+    }
+    restoring=false;prev=performance.now();time=0;
     view.voteElapsed=Number.isFinite(a.voteElapsed)?Math.max(0,Math.min(view.timer||0,a.voteElapsed)):0;
     vote.start(view);lastVoteSave=vote.elapsed();ctx.clearRect(0,0,1672,941);backdrop();prefetch(view.art);mixScene();speak();return
    }
@@ -590,14 +598,53 @@ function clean(){
   ['Move the latrine','Contain the waste','This cannot clean water already fouled.',()=>{let n=wash?5:1;S.sick+=n;return wash?'Moving the latrine did not clean the contaminated well.':'Covered waste kept flies away from the cooking area.'}]
  ],S.extended?outbreak:rain)
 }
+// This stop is for discussion, not an order. Preserve the same weather, roster
+// and saved decision indices even if the teacher revisits the illustration.
+$('footHelp').onclick=()=>{
+ if(!ready||paused||!view.opening)return;
+ if(!muted)unlock();
+ inspectFeet(false)
+};
+function inspectFeet(mission,prevention=false,direct=false){
+ const facts=prevention?[
+  'Dry socks','Dry socks bought time until water soaked through again.',
+  'Duckboards','Raised wooden paths helped keep boots above the mud.',
+  'Which job would you do first if the rain kept falling?'
+ ]:[
+  'Swelling','Hours in cold, wet boots could numb feet even above freezing.',
+  'Blotchy toes','As feet warmed, they could swell and hurt too much to walk.',
+  'How could you keep the next shift on its feet?'
+ ];
+ ['sign1','fact1','sign2','fact2','askMedic'].forEach((id,i)=>$(id).textContent=facts[i]);
+ const buttons=[
+  opt(prevention?'See the injury':'How soldiers prevented it','',()=>{
+   inspectFeet(mission,!prevention);
+   if(mission)checkpoint()
+  }),
+  {title:mission?'Choose an order':'Back to menu',gold:true,tap:()=>{
+    if(mission){rainOrders();checkpoint()}else home()
+  }}
+ ];
+ const voice=prevention?'prevent19':'foot19';
+ show({art:prevention?'boots':'foot19',title:prevention?'Keeping feet dry':'Trench foot',
+  voice,practiceOnly:true,inspection:prevention?'prevention':'injury',buttons,
+  silent:direct,still:false,
+  draw:prevention?(g,t)=>mood10(g,'boots',reduceMotion?1:t):()=>{}
+ })
+}
 function rain(){
+ if(restoring)rainOrders();else inspectFeet(true)
+}
+function rainOrders(){
  const storm=!!drawCard(4);
  const fuel=S.noFuel?'No fuel to dry socks. ':'';
  life(storm?'boots':'flood','Day 4 · Knee-deep in mud',storm?'boots':'flood',fuel+(storm?'Another night of rain ahead.':'Water is receding. Rats gnawed a supply sack.'),[
   ['Drain the trench','Less water · slow work','Wet boots still need drying.',()=>{const n=(storm?1:2)+S.food;S.sick+=n;S.delay++;return S.food?'Drains lowered the water. Some men fell ill from spoiled food.':'Drains lowered the water. Some men still had wet feet.'}],
   ['Change socks','Fast relief · water stays','Dry socks help until water soaks through.',()=>{const n=(storm?4:1)+S.food+Number(!!S.noFuel);S.sick+=n;return storm?'The dry socks were soaked by morning. Several men developed trench foot.':'The rain eased. Dry socks helped keep men on duty.'}],
   ...(!storm?[['Save the food','Less waste · wet feet','Cover supplies and leave the flooded floor.',()=>{S.sick+=3;return 'The food stayed dry. Three men developed trench foot.'}]]:[])
- ],S.extended?relieve:incident)
+ ],S.extended?relieve:incident,{prompts:storm?
+   ['How long will dry socks last?', 'What keeps boots out of water?']:
+   ['Is the water still rising?', 'What could keep men on duty?']})
 }
 function incident(){
  const next=events[drawCard(5,3)];
@@ -1045,9 +1092,13 @@ const prepare=async im=>{
 };
 async function start(){
  try{
-  await prepare($('intro'));$('loading').hidden=true;ready=true;home();requestAnimationFrame(loop);
+  const direct=location.hash==='#trench-foot';
+  if(direct)try{await prepare($('foot19'))}catch{}
+  await prepare($('intro'));$('loading').hidden=true;ready=true;
+  if(direct){fresh();inspectFeet(false,false,true)}else home();
+  requestAnimationFrame(loop);
   // Keep the initial fetch small on a classroom board. Decode the next few likely scenes.
-  const rest=plates.filter(x=>['waiting','grapple','bay','breach','scarf','last','orders'].includes(x.id))
+  const rest=plates.filter(x=>['waiting','grapple','bay','breach','scarf','last','orders','foot19'].includes(x.id))
   async function prefetchScene(){while(rest.length){const el=rest.shift();try{await prepare(el)}catch{el.onerror=null}}}
   await Promise.all([prefetchScene(),prefetchScene(),prefetchScene()])
  }catch(e){

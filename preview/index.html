@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081623">
 <title>No Man’s Land · Take and Hold</title>
-<link rel="stylesheet" href="preview.css?v=18">
+<link rel="stylesheet" href="preview.css?v=19">
 <main id="stage" aria-label="No Man’s Land. A 1916 classroom simulation.">
  <div id="plates"><img id="intro" alt="A British soldier holds a whistle at dawn" src="intro.webp" class="active">
 <img id="bay" alt="Inside the narrow wooden walls of a trench." data-src="bay.webp">
@@ -25,7 +25,8 @@
 <img id="waiting" alt="" data-src="waiting.webp">
 <img id="clean" alt="" data-src="clean.webp">
 <img id="rats" alt="" data-src="rats.webp">
-<img id="boots" alt="" data-src="boots.webp">
+<img id="foot19" alt="A medic supports a soldier’s swollen foot. The toes are mottled red and purple." data-src="foot19.webp">
+<img id="boots" alt="A soldier wrings out his socks beside a raised wooden path while men bail out the trench." data-src="boots.webp">
 <img id="flood" alt="" data-src="flood.webp">
 <img id="night" alt="" data-src="night.webp">
 <img id="gas" alt="" data-src="gas.webp">
@@ -60,6 +61,21 @@
   <img id="sidefx" alt="A shoulder wound, a soldier taking cover and a machine gun firing from the right." src="sidefx.webp">
  </div>
  <canvas id="effects" width="1672" height="941" aria-hidden="true"></canvas>
+ <aside id="medic" hidden aria-label="Field medic’s illustration">
+  <svg viewBox="0 0 1672 941" aria-hidden="true">
+   <g id="coldSigns">
+    <path d="M610 333 L805 195 H1192 M959 598 L1110 485 H1192"/>
+    <circle cx="610" cy="333" r="12"/><circle cx="959" cy="598" r="12"/>
+   </g>
+   <g id="drySigns">
+    <path d="M532 552 L692 351 H892 M930 653 L1082 552 H1175"/>
+    <circle cx="532" cy="552" r="12"/><circle cx="930" cy="653" r="12"/>
+   </g>
+  </svg>
+  <div class="sign first"><b id="sign1"></b><span id="fact1"></span></div>
+  <div class="sign second"><b id="sign2"></b><span id="fact2"></span></div>
+  <p id="askMedic"></p>
+ </aside>
  <div id="status" class="tag" hidden></div>
  <div id="fit" aria-label="Fit for duty" hidden></div>
  <div id="openingLogo">No Man’s Land<b>Take &amp; hold</b></div><div id="pins"></div>
@@ -69,6 +85,7 @@
   <svg aria-hidden="true" viewBox="0 0 30 30" fill="currentColor"><path d="M2 10h5l7-6v22l-7-6H2z"/><path d="M18 10q5 5 0 10M22 6q9 9 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
   <span>Play music</span>
  </button>
+ <button id="footHelp" hidden>Trench foot</button>
  <button id="explain" hidden>Defense help</button>
  <div id="choices"></div>
  <div id="feedback" aria-live="polite" hidden></div>
@@ -119,5 +136,6 @@
 <script src="camp17.js"></script>
 <script src="reports17.js"></script>
 <script src="title18.js"></script>
-<script src="preview.js?v=18"></script>
+<script src="medic19.js"></script>
+<script src="preview.js?v=19"></script>
 </html>
