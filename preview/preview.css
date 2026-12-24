@@ -129,7 +129,11 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
 
 /* Optional field practice uses the live map and regular touch controls. */
 #explain{position:absolute;top:.75%;right:19.2%;width:11.55%;height:8.7%;padding:0;font-size:calc(1.75*var(--u));background:#092033;color:var(--blue);border-color:currentColor;min-height:0}
-#stage.opening #explain{left:1.1%;top:1.4%;width:17%;font-size:calc(2.15*var(--u))}
+#stage.opening #explain,#gameVersion{left:1.1%;width:17%}
+#stage.opening #explain{top:1.4%;font-size:calc(2.15*var(--u))}
+#gameVersion{display:none;position:absolute;top:10.8%;text-align:center;font-size:calc(1.62*var(--u));line-height:1.35;letter-spacing:.045em;color:var(--ivory);pointer-events:none}
+#stage.opening #explain:not([hidden]) + #gameVersion{display:block}
+#gameVersion span{display:inline-block;padding:0 .8em;border-radius:.23em;background:#061525ed}
 @keyframes revealCount{from{opacity:.25;transform:scale(.94)}to{opacity:1}}
 #plates #watch13{top:7%;height:93%}
 .pauseActions{display:flex;gap:.5em}
