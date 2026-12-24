@@ -54,7 +54,7 @@ function mixScene(hard=false){
  }
  const active=!muted;
  const art=view.art;
- const battle=[...terrain,'bombard17','orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
+ const battle=[...storyArt20,...terrain,'bombard17','orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
  const combat=battle&&view.title!=='Rescue underway'&&view.title!=='After dark';
  const fx=art==='rats'?'rats':['boots','foot19','flood','works13','mail13','dusk13'].includes(art)?'rain':
   ['night','wire13','watch13'].includes(art)?'night15':
@@ -122,7 +122,10 @@ function play(id,gain=.4,spoken=false,offset=0){
   src.start(0,offset)
  })
 }
-function speak(){if(view.story&&blood)play('story',.96,false,time);else if(view.voice)play(view.voice,.98,true)}
+function speak(){
+ if(view.story==='breach'){if(blood)play('story',.96,false,time);return}
+ if(view.voice)play(view.voice,.98,true,view.story?time:0)
+}
 function sceneSound(o){
  if(!ambientOn||!o.buttons?.length)return;
  const cue={mail13:'mail15',kit13:'kit15',works13:'shovel15',dusk13:'flooded15'};
@@ -203,6 +206,12 @@ function backdrop(){
  plates.forEach(e=>e.classList.toggle('active',e.id===key))
 }
 function prefetch(art){
+ if(art==='bay'&&view.gallery){
+  for(const key of storyArt20){
+   const pic=$(key);
+   if(!pic.hasAttribute('src'))pic.src=pic.dataset.src
+  }
+ }
  const next={
   intro:['waiting','orders','bay','grapple','breach','scarf','last'], waiting:['rats','orders','mail13','watch13'],rats:['clean','ration13'],clean:['flood','boots','baths13','foot19'],
   mail13:['rats'],ration13:['clean'],baths13:['flood','boots','foot19'],foot19:['boots','flood'],relief13:['night','gas','signal'],
@@ -211,7 +220,7 @@ function prefetch(art){
   orders:['craters','gap','ruins'],craters:['field','push'],gap:['field','germanfire'],ruins:['field','push'],
   side:[terrain[S.route],'field','push','crossfire'],field:['push','crossfire','grapple','bay','fallback'],push:['fallback','grapple','bay'],
   grapple:['taken','bay'],bay:['taken'],taken:['rescue'],fallback:['rescue'],rescue:['aidpost'],aidpost:['gas','supply','dusk13'],
-  bombard17:['map','mapfx','advance','volley'],supply:['bombard17','defend','german','advance'],german:['advance','volley','defend','works13'],advance:['defend','volley'],defend:['loss','quiet','breach','scarf','last','works13'],
+  bombard17:['map','mapfx','advance','volley'],supply:[...storyArt20,'bombard17','defend','german','advance'],german:['advance','volley','defend','works13'],advance:['defend','volley'],defend:[...storyArt20,'loss','quiet','breach','scarf','last','works13'],
   loss:['quiet'],map:[terrain[S.route],'quiet','loss','aidpost','field','side','germanfire']
  };
  for(const key of next[art]||[]){
@@ -223,6 +232,12 @@ function show(o){
  quiet();view=o;panel++;time=0;prev=performance.now();lastFrame=0;
  choices.replaceChildren();pins.replaceChildren();report.hidden=true;
  $('stage').classList.toggle('opening',!!o.opening);
+ $('stage').classList.toggle('inStory',!!o.story);
+ $('stage').classList.toggle('demo',!!o.story&&!o.wave);
+ $('stage').classList.toggle('gallery',!!o.gallery);
+ $('effects').classList.toggle('letterScene',o.art==='letter20');
+ $('tales').hidden=!o.gallery;
+ if(!o.gallery&&$('tales').children.length)$('tales').replaceChildren();
  $('footHelp').hidden=!o.opening;
  $('stage').classList.toggle('inspection',!!o.inspection);
  $('stage').classList.toggle('prevention',o.inspection==='prevention');
@@ -285,6 +300,15 @@ const saveKey='nml.mission.12',events=['night','signal','gas'];
 let restoring=false, resetArmed=false,pausedMix=false;
 function makeDeck(){
  const cards=Array.from({length:49},()=>Math.random());
+ // Avoid replaying the last story on the next mission, even across reloads.
+ // Both story slots are independent of the weather, crossing and combat rolls.
+ try{
+  const seen=localStorage.getItem('nml.lastStory');
+  if(seen!==null&&/^[0-6]$/.test(seen)){
+   const n=Number(seen),bits=Math.floor(cards[18]*32);
+   cards[18]=((n===6?bits%24:(bits&~(1<<(n>>1)))|((1-(n&1))<<(n>>1)))+.5)/32
+  }
+ }catch{}
  try{
   const last=localStorage.getItem('NMLincident');
   const k=Math.floor(cards[5]*3);
@@ -371,7 +395,7 @@ function brief(){
  show({art:'intro',title:'Take the trench',voice:'intro',hint:'Vote together. Tap an order to preview. Tap it again to commit.',
  buttons:[{title:'Full mission',sub:classPace?'25–30 min · Class votes':'Class pace off · Free play',gold:true,tap:()=>begin('full')},opt('Attack only','Skip trench life',()=>begin('attack')),
  opt('Trench fight','Start at the corner',()=>begin('corner')),
- opt('German assault','Watch the scene',()=>breach(brief))]})
+ opt('German assault','Choose from 7 stories',storyGallery)]})
 }
 function decide(art,title,voice,hint,buttons,opt={}){
  // Evidence checks get shorter votes than decisions with lasting trade-offs.
@@ -611,8 +635,8 @@ function inspectFeet(mission,prevention=false,direct=false){
   'Duckboards','Raised wooden paths helped keep boots above the mud.',
   'Which job would you do first if the rain kept falling?'
  ]:[
-  'Swelling','Hours in cold, wet boots could numb feet even above freezing.',
-  'Blotchy toes','As feet warmed, they could swell and hurt too much to walk.',
+  'Swelling','Feet could go numb and swell in cold, wet boots, even above freezing.',
+  'Blotchy toes','Toes could turn purple. As feet warmed, it could hurt too much to walk.',
   'How could you keep the next shift on its feet?'
  ];
  ['sign1','fact1','sign2','fact2','askMedic'].forEach((id,i)=>$(id).textContent=facts[i]);
@@ -791,14 +815,76 @@ function clash(plan){
    soldierCount(fit-hits*Math.min(1,Math.max(0,(t-2.8)/4.25)))
  },[[0,'grapple',.78],[1.35,'lock',.17],[4.8,'lock',.18],[6.21,'lock',.2]])
 }
-function breach(done){
+// Each route gets two stories. Only a first breach across multiple routes can
+// trigger the original close-quarters film. The two scenes never repeat in one defense.
+let deckOfFilms=[],lastShown=-1;
+function storyGallery(){
+ fresh();
+ show({art:'bay',title:'Breakthrough stories',gallery:true,practiceOnly:true,still:true,
+  buttons:[opt('Back to briefing','',brief),opt('The blue scarf','Close combat',()=>screenTale(6)),
+   {title:'Surprise me',sub:'Shuffle the seven stories',gold:true,tap:()=>screenTale(nextDemo())}]});
+ const grid=$('tales');
+ grid.replaceChildren();
+ for(const [i,story] of tales20.slice(0,6).entries()){
+  const b=addButton(grid,story.title,()=>screenTale(i),'','<span><small>'+('ABC'[i>>1])+' · '+names[i>>1]+'</small>'+story.title+'</span>');
+  const pic=$(story.id);
+  const thumb=document.createElement('img');
+  thumb.alt='';thumb.src=pic.dataset.src||pic.src;b.append(thumb)
+ }
+}
+function nextDemo(){
+ if(!deckOfFilms.length){
+  deckOfFilms=tales20.map((_,i)=>i);
+  for(let n=deckOfFilms.length;n>1;n--){
+   const j=Math.floor(Math.random()*n);
+   [deckOfFilms[n-1],deckOfFilms[j]]=[deckOfFilms[j],deckOfFilms[n-1]]
+  }
+ }
+ const end=deckOfFilms.length-1;
+ if(deckOfFilms[end]===lastShown){
+  if(end>0)[deckOfFilms[0],deckOfFilms[end]]=[deckOfFilms[end],deckOfFilms[0]];
+  else{deckOfFilms=[];return nextDemo()}
+ }
+ return deckOfFilms.pop()
+}
+function screenTale(i){
+ lastShown=i;
+ playTale(i,storyGallery)
+}
+function playTale(i,done,wave=0){
+ const scene=tales20[i],id=scene.id;
+ if(id==='breach'){blueScarf(done,wave);return}
+ const route='ABC'[i>>1]+' · '+names[i>>1];
+ const title=route+' / '+scene.title;
+ let last=-1;
+ film(id,title,scene.beats[0][1],scene.duration,done,(g,t)=>{
+   let step=0;
+   while(step+1<scene.beats.length&&scene.beats[step+1][0]<=t)step++;
+   if(step!==last){choices.textContent=view.hint=scene.beats[step][1];last=step}
+   if(reduceMotion||plate!==id)return;
+   mood10(g,'battle',t);
+   storyMotion20(g,id,t)
+ },scene.cues.slice(),{story:id,voice:id,wave})
+}
+function breakthrough20(){
+ let previous=-1;
+ return (done,info)=>{
+  const pick=chooseTale20(S.deck[info.first?18:22],info.gaps,info.first,previous);
+  previous=pick;
+  if(!restoring){
+   try{localStorage.setItem('nml.lastStory',String(pick))}catch{}
+  }
+  playTale(pick,done,info.wave)
+ }
+}
+function blueScarf(done,wave=0){
  const seq=[
   ['breach','The counterattack','German troops drop in with spades and rifles.'],
   ['scarf','At the bend','The man in the blue scarf strikes back with his bayonet.'],
   ['last','A second rifleman','Another German fires. The man in the blue scarf is killed.']
  ];
  let last='';
- film('breach',seq[0][1],seq[0][2],12.25,done,(c,t)=>{
+ film('breach',seq[0][1],blood?seq[0][2]:'German troops break into one section.',12.25,done,(c,t)=>{
    const i=t<4.25?0:t<8.3?1:2,[pic,head,sub]=seq[i];
    if(last!==pic+blood){
      last=pic+blood;view.art=pic;backdrop();$('status').textContent=head;
@@ -814,7 +900,7 @@ function breach(done){
      g.addColorStop(0,'#ffcf66');g.addColorStop(.28,'#ff8c3777');g.addColorStop(1,'#ff6b1d00');
      c.globalAlpha=Math.pow(1-u/.55,4);c.fillStyle=g;c.fillRect(-size,-size,size*2,size*2);c.restore()
    }
- },[[0,'grapple',.25],[.28,'volley',.2],[4.37,'lock',.23],[8.44,'volley',.26],[10.88,'boom',.14]],{story:true})
+ },[[0,'grapple',.25],[.28,'volley',.2],[4.37,'lock',.23],[8.44,'volley',.26],[10.88,'boom',.14]],{story:'breach',wave})
 }
 function settle(won){
  S.captured=won;S.settled=true;S.distance=won?180:0;
@@ -954,7 +1040,7 @@ function defenseLesson(){
 function defense(){
  let first=true,nextWaveCard=12;
  startDefense10({heavy:S.extended&&S.deck[48]>=.5,wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
-  rand:n=>drawCard(nextWaveCard++,n),sayEffect:play,breach,
+  rand:n=>drawCard(nextWaveCard++,n),sayEffect:play,breach:breakthrough20(),
   target:wave=>drawCard(20+wave,3),bombard:S.classic?null:bombard,advance:infantry,
   report:({wave,gun,res,extra,through,killed,hurt})=>{
     record('Defense · Wave '+wave,'Gun at '+names[gun]+' · Reserves at '+names[res]+(extra?' · Extra ammunition':'')+'. '+through+' through · Wave total '+killed+' killed · '+hurt+' wounded.')
@@ -1014,7 +1100,7 @@ function settings(){
  $('reset').classList.toggle('warning',resetArmed);
  $('full').textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'Exit full screen':'Full screen';
  $('script').textContent=resetArmed?'Restarting clears this class’s current mission. Tap Confirm restart or Resume.':
-  view.voice?narrator[view.voice][0]:view.story&&blood?'They’ve crossed no man’s land. One section is outnumbered. The soldier in the blue scarf fights back. Then another rifle fires.':
+  view.voice?narrator[view.voice][0]:view.story==='breach'&&blood?'They’ve crossed no man’s land. One section is outnumbered. The soldier in the blue scarf fights back. Then another rifle fires.':
   view.hint||'Vote together. Preview an order, then tap it again to confirm. You can change your mind before the second tap.'
 }
 function pause(){
@@ -1041,11 +1127,15 @@ function resume(){
 $('pause').onclick=pause;$('resume').onclick=resume;
 $('hear').onclick=()=>{
  if(paused||(!view.voice&&!muted))return;
+ if(view.story&&view.voice&&!muted){
+  const {story,next,wave}=view;
+  unlock();playTale(storyArt20.indexOf(story),next,wave);return
+ }
  quiet();setMute(false);unlock();audioLabels();mixScene();speak()
 };
 $('blood').onclick=()=>{
  blood=!blood;try{localStorage.setItem('NMLpreviewBlood',blood?'on':'off')}catch{}
- if(view.story){quiet();pausedMix=false}
+ if(view.story==='breach'){quiet();pausedMix=false}
  resetArmed=false;settings();view.painted=false;backdrop();ctx.clearRect(0,0,1672,941)
 };
 $('sound').onclick=()=>{
@@ -1095,7 +1185,7 @@ async function start(){
   const direct=location.hash==='#trench-foot';
   if(direct)try{await prepare($('foot19'))}catch{}
   await prepare($('intro'));$('loading').hidden=true;ready=true;
-  if(direct){fresh();inspectFeet(false,false,true)}else home();
+  if(direct){fresh();inspectFeet(false,false,true)}else if(location.hash==='#stories')storyGallery();else home();
   requestAnimationFrame(loop);
   // Keep the initial fetch small on a classroom board. Decode the next few likely scenes.
   const rest=plates.filter(x=>['waiting','grapple','bay','breach','scarf','last','orders','foot19'].includes(x.id))

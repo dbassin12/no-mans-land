@@ -396,8 +396,12 @@ window.startDefense10=function(api){
  }
  let seenBreach=false;
  function resolve(){
-  if(state.thru&&!seenBreach){seenBreach=true;api.breach(()=>tally(true));return}
-  tally(false)
+  if(!state.thru){tally(false);return}
+  // Every breached wave gets a scene. Only the first incurs the original
+  // close-combat penalty, regardless of the number of routes penetrated.
+  const first=!seenBreach;
+  seenBreach=true;
+  api.breach(()=>tally(first),{wave:wave+1,first,gaps:state.gaps.slice()})
  }
  function tally(close){
   breaks+=state.thru;

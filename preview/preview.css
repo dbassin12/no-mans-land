@@ -216,3 +216,14 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
  #stage.inspection #medic .sign{animation:revealCount .27s ease-out both}
  #stage.inspection #medic .second{animation-delay:.22s}
 }
+
+/* Scene selection uses the same art as the performance, including offline. */
+#tales{position:absolute;inset:12% 3% 16%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:calc(1.2*var(--u));box-shadow:0 0 0 calc(14*var(--u)) #04121ab8;background:#04121ab8}
+#tales button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#tales button:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 26%, #031120dc 82%, #031120);z-index:-1}
+#tales button{overflow:hidden;position:relative;isolation:isolate;display:flex;align-items:flex-end;text-align:left;padding:.42em .56em;font-size:calc(2.55*var(--u));text-shadow:0 2px 4px #000;line-height:1.1}
+#tales small{font-size:.68em;color:var(--gold);display:block;letter-spacing:.07em;margin-bottom:.12em}
+#stage.gallery #vitals,#stage.gallery #hear,#stage.demo #vitals{display:none}
+#stage.gallery #status{z-index:1}
+#stage.demo #choices.film,#stage.inStory #choices.film{font-size:calc(2.3*var(--u))}
+#stage.inStory #plates #letter20,#stage.inStory #effects.letterScene{top:-8%}
