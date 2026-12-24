@@ -1,0 +1,188 @@
+// The counterattack is a classroom model. Combat strength and casualties are game values.
+(function(){
+'use strict';
+const bounds=n=>Math.max(0,Math.min(1,n)),ease=n=>bounds(n)**2*(3-2*bounds(n));
+const letters='ABC',ys=[196,425,626];
+const rand=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const ink='#191917',gold='#ffcc59',blue='#66d1ff',red='#ff6c53';
+function field(g,t,state,running,blood){
+ const ln=(x,y,u,v,col,w)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=col;g.lineWidth=w;g.stroke()};
+ const disc=(x,y,r,col,edge=false,h=r)=>{g.beginPath();g.ellipse(x,y,r,h,0,0,Math.PI*2);g.fillStyle=col;g.fill();if(edge){g.lineWidth=2.4;g.strokeStyle=ink;g.stroke()}};
+ const joint=(x,y,u,v,w,col)=>{ln(x,y,u,v,ink,w+3.8);ln(x,y,u,v,col,w)};
+ const flash=(x,y)=>{disc(x,y,22,'#ffbd4a77');disc(x,y,12,'#ffb52b');disc(x,y,7,'#fff6bd')};
+ g.save();g.lineJoin='round';g.lineCap='round';
+ g.beginPath();g.rect(0,86,1672,722);g.clip();
+ g.fillStyle=running?'#1e1c2860':'#08172540';g.fillRect(0,86,1672,722);
+ // Left-facing red chevrons cover the baked-in arrows pointing out of our trench.
+ for(let i=0;i<3;i++){
+  const y=ys[i],ysign=[218,436,643][i],xsign=i===1?1179:1202;
+  g.save();g.translate(xsign,ysign);g.fillStyle='#251c18';
+  g.beginPath();g.moveTo(-65,0);g.lineTo(-14,-29);g.lineTo(-14,-16);g.lineTo(45,-16);g.lineTo(45,16);g.lineTo(-14,16);g.lineTo(-14,29);g.closePath();g.fill();
+  for(let j=0;j<3;j++){const x=-42+j*25-((t*46)%25);g.globalAlpha=Math.sin(Math.PI*(j+1-((t*46)%25)/25)/3);ln(x+15,-10,x+1,0,red,6);ln(x+1,0,x+15,10,red,6)}
+  g.restore();
+  if(i===state.res){
+    for(let n=0;n<3;n++){
+     const x=78+29*n,v=y+73+Math.sin(n*2+t*3)*2;
+     disc(x,v+1,19,ink,false,15);disc(x,v-3,15,'#aa8042',true,10);ln(x-16,v,x+16,v,'#ddaf65',3);disc(x-3,v-26,9,blue,true)
+    }
+  }
+  if(i===state.gun){
+   const x=301;
+   for(let j=0;j<3;j++){disc(x-25+j*25,y+23,20,'#b4945b',true,11);ln(x-35+j*25,y+20,x-13+j*25,y+19,'#eac983',2)}
+   joint(x,y,x-23,y+16,5,'#6e6559');joint(x,y,x+17,y+16,5,'#716c5e');
+   joint(x-22,y-5,x+12,y-5,18,'#525650');joint(x+10,y-6,x+55,y-6,11,'#767c75');joint(x+56,y-6,x+65,y-6,4,'#464842');
+   ln(x+10,y-9,x+53,y-9,'#cbc6ab',2);disc(x,y-34,9,blue,true);
+  }
+ }
+ function man(x,y,seed,f,when,fall){
+  const a=when>0?ease(when/.44):0,step=2*Math.PI*(f*2.55+seed*.127),wave=Math.sin(step);
+  g.save();g.translate(x,y);g.scale(.91,.91);
+  disc(1,2,28,'#160e0b70',false,6);
+  if(a&&blood){disc(2,1,22*a,'#751518c9',false,8*a);if(when<.4)for(let h=0;h<6;h++)disc(when*(87+13*h),-55+(h*16-65)*when+180*when*when,2+h%3,'#a7161b')}
+  const hip=(1-a)*(32+2.1*Math.cos(2*step))+a*8;
+  g.translate(0,-hip);g.rotate(a*1.42);
+  for(let k of [1,-1]){
+   let foot=-21*wave*k,fy=hip-3-15*Math.max(0,k*Math.cos(step)),knee=foot*.39-11+7*k*Math.cos(step);
+   foot=foot*(1-a)-a*5*k;fy=fy*(1-a)+a*(34+6*k);knee=knee*(1-a)-a*6;
+   joint(k*3,0,knee,13,10,k>0?'#474942':'#686b5b');
+   joint(knee,13,foot,fy,8,'#554336');joint(foot,fy,foot-8,fy,6,'#36271e')
+  }
+  g.rotate(-(.42+.04*wave)*(1-a));joint(0,-1,-1,-24,24,'#696f61');
+  joint(14,-24,15,-7,12,'#70523b');joint(11,-24,15,-24,8,'#977042');
+  ln(9,-29,-3,-4,'#443623',5);ln(8,-29,-4,-4,'#b4a181',2);joint(-10,-2,11,-2,6,'#53402f');
+  joint(-3,-16,-47,-5,4,'#724b30');joint(-48,-5,-63,-1,2,'#7e7d77');
+  joint(1,-23,11,-13,8,'#747b71');joint(11,-13,-7,-14,7,'#636958');disc(-6,-13,4,'#c28b5b',true);
+  joint(-10,-20,-26,-10,7,'#6c6d5e');disc(-26,-10,4,'#d6a278',true);
+  disc(-3,-35,10,'#d1996a',true);ln(-11,-35,-7,-35,ink,2);
+  disc(-2,-42,13,'#484f49',true,11);joint(-16,-40,11,-40,3,'#777e72');joint(5,-37,10,-35,6,'#4b534b');ln(-10,-46,1,-49,'#989c8e',2.5);
+  g.restore();
+  if(!fall)disc(x-10,y-91,8.8,red,true)
+ }
+ const badge=(x,y,w,text,tone,size=32,border='#fdd488')=>{
+  g.fillStyle='#071829f7';g.strokeStyle=border;g.lineWidth=2.5;
+  g.fillRect(x-w*.5,y-27,w,54);g.strokeRect(x-w*.5,y-27,w,54);
+  g.fillStyle=tone;g.textAlign='center';g.textBaseline='middle';g.font='700 '+size+'px Field, sans-serif';
+  g.fillText(text,x,y,w-14)
+ };
+ for(let i=0;i<3;i++){
+  const y=ys[i],n=state.enemy[i],breach=state.gaps[i];
+  if(!running){
+   const tags=[i===state.gun?'GUN':'',i===state.res?'RESERVES':''].filter(Boolean);
+   badge(528,y,300,state.stops[i]+' DEFENSE'+(tags.length?' · '+tags.join(' + '):''),blue,32,blue);
+   badge(1006,y,258,n+' ATTACKING','#ff9b86',34,red);
+   badge(i===2?755:790,y+62,238,breach?breach+' THROUGH':'COVERED',breach?'#ffb090':'#bbec9d',32,breach?'#ff9262':'#9eca90');
+   for(let j=0;j<n;j++){
+    const x=1295+((j%4)*62),py=y+22+Math.floor(j/4)*31;
+    disc(x,py,17,'#171d1d',true,12);disc(x,py-1,13,'#657063',true,10);ln(x-15,py+2,x+14,py+2,'#a2a68e',3);disc(x-6,py-15,8,red,true)
+   }
+   continue
+  }
+  const fire=(x,Y,X,H,u,du=.16)=>{
+   if(u<0||u>=du)return;
+   const p=bounds(u/du),q=bounds(p-.22);
+   if(p<.4)flash(x,Y);
+   ln(x+(X-x)*q,Y+(H-Y)*q,x+(X-x)*p,Y+(H-Y)*p,'#ff932a',6);
+   ln(x+(X-x)*q,Y+(H-Y)*q,x+(X-x)*p,Y+(H-Y)*p,'#fff9af',2.5)
+  };
+  for(let j=0;j<n;j++){
+   const seed=j*19+i*31;
+   const begin=.12+(j%4)*.24+i*.11,speed=4.45+j%3*.15;
+   const depth=(j%3-1)*43+Math.floor(j/3)*6;
+   const live=Math.max(0,t-begin),survives=j<breach;
+   const hitAt=1.13+((j*7+i*4)%12)*.235;
+   const when=survives?-1:live-hitAt;
+   const clock=when>0?hitAt:Math.min(speed,live);
+   const x=1410+Math.floor(j/4)*47-Math.min(1,clock/speed)*(1210+Math.floor(j/4)*47)+10*Math.sin(j*3.4)-36*ease(when/.4);
+   const h=y+45+depth+(i===0?34:0)+Math.sin(clock*2.5+seed)*6;
+   man(x,h,seed,clock,when,when>=0);
+   if(!survives)fire(i===state.gun?364:282,y-5,x,h-39,when+.165,.165)
+  }
+  if(i===state.gun&&t>1.21&&t<4.92){
+   const b=Math.floor(t*8);
+   fire(364,y-7,Math.max(466,1420-202*t),y+14*Math.sin(b*5),t-b/8,.126)
+  }
+  if(t>5.40)badge(810,y,268,breach?breach+' THROUGH':'STOPPED',breach?'#ffae98':'#c4f99c',34,breach?red:'#b8dc90')
+ }
+ g.restore()
+}
+window.startDefense10=function(api){
+ const labels=['A · Craters','B · Wire gap','C · Ruins'];
+ const base=[4,3,4],limit=5;
+ let dead=0,hurt=0,breaks=0,wave=0,mag=api.ammo?1:0,state;
+ const fieldPaint=(g,t)=>{
+  if(typeof window.impact==='function')window.impact(g,'map',t,0,0,api.blood);
+  field(g,t,state,false,api.blood)
+ };
+ function totals(){
+  state.stops=state.base.map((v,i)=>v+(state.gun===i?5:0)+(state.res===i?3:0)+(state.extra?1:0));
+  state.gaps=state.enemy.map((v,i)=>Math.max(0,v-state.stops[i]));
+  state.thru=state.gaps.reduce((a,b)=>a+b,0)
+ }
+ function prepare(){
+  const patterns=wave?[[5,4,1],[7,2,0],[4,4,1],[6,3,1]]:[[4,3,1],[5,2,1],[6,2,0],[5,4,0]];
+  const gaps=shuffle(patterns[rand(patterns.length)].slice());
+  state={base:base.slice(),enemy:base.map((n,i)=>n+gaps[i]),gun:-1,res:-1,extra:false};
+  // Casualties take one rifle group off duty. A small wave remains beatable without extra ammunition.
+  if(api.fit-dead-hurt<95&&gaps.reduce((sum,n)=>sum+Math.max(0,n-3),0)<3){
+   const i=gaps.indexOf(Math.max(...gaps));
+   state.base[i]=Math.max(2,state.base[i]-1)
+  }
+  choose('gun')
+ }
+ function choose(what){
+  totals();
+  const gun=what==='gun',val=gun?5:3;
+  const options=labels.map((label,i)=>({
+   title:label,
+   sub:(gun?'Gun':'Reserves')+' +'+val+' · '+Math.max(0,state.gaps[i]-val)+' past here',
+   tap:()=>{
+    api.sayEffect('lock',.36);state[what]=i;
+    if(gun)choose('res');else check()
+   }
+  }));
+  api.show('Wave '+(wave+1)+'/2 · '+(gun?'Place the gun':'Send reserves'),options,fieldPaint,
+   gun?'Blue stops red. Five through in total loses the trench.':'Reserves are fresh troops. Which gap needs help?')
+ }
+ function check(){
+  totals();
+  const options=[
+   {title:'Face wave',sub:state.thru+' through this wave',tap:run},
+   {title:'Move units',sub:'Place both again',tap:()=>{state.gun=state.res=-1;choose('gun')}}
+  ];
+  if(mag)options.push({title:state.extra?'Save ammo':'Use extra ammo',sub:state.extra?'Remove the bonus':'+1 to all for one wave',tap:()=>{state.extra=!state.extra;check()}});
+  const total=breaks+state.thru;
+  api.show('Wave '+(wave+1)+'/2 · Check orders',options,fieldPaint,
+   total>=limit?'Forecast · '+total+' total through. The line will break.':'Forecast · '+total+' total through. Five means retreat.')
+ }
+ function run(){
+  if(state.extra)mag--;
+  const queue=[[.07,'move',.33],[.65,'boom',.42],[1.28,'maxim',.4],[2.3,'burst',.31],[3.32,'volley',.31],[4.15,'boom',.42]];
+  let ended=false;
+  api.show('Counterattack · '+(wave+1)+'/2',[],(g,t)=>{
+   if(ended)return;
+   while(queue.length&&queue[0][0]<=t){const [,id,v]=queue.shift();api.sayEffect(id,v)}
+   field(g,t,state,true,api.blood);
+   if(typeof window.impact==='function'&&t<5.6)window.impact(g,'march',t,state.gun,0,api.blood);
+   if(t>=6.35){ended=true;resolve()}
+  },'Red advances from the right. Hold the blue trench.')
+ }
+ function resolve(){
+  breaks+=state.thru;
+  const hits=Math.min(Math.max(0,api.fit-dead-hurt),2+state.thru+wave);
+  const killed=Math.floor((hits+wave)/3);
+  dead+=killed;hurt+=hits-killed;
+  const held=breaks<limit,done=!held||wave===1;
+  const reason=state.thru?'Uncovered gaps let attackers reach the trench.':'Shells could still hit men under cover.';
+  const next=()=>{
+   if(done){
+    api.end({dead,hurt,held,breaks,summary:held?(api.held?'Two waves stopped. The captured trench held.':'Two waves stopped. The original trench held.'):'The counterattack forced a retreat.'})
+   }else{wave++;prepare()}
+  };
+  api.show(held?'Line held · '+breaks+'/5 through':'Line lost · '+breaks+' through',
+   [{title:done?'See results':'Next wave',sub:killed+' killed · '+(hits-killed)+' wounded',tap:next}],
+   (g,t)=>field(g,6.4,state,true,api.blood),reason)
+ }
+ prepare()
+}
+})();
