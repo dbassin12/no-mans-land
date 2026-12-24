@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),ctx=$('effects').getContext('2d'),plates=Array.from($('plates').children),choices=$('choices'), pins=$('pins'),message=$('feedback'),bar=$('progress'),report=$('result');
-let mixer,serial=0,sounding=new Set(),buffers={},muted=false,paused=false,blood=true;
+let mixer,serial=0,sounding=new Map(),buffers={},muted=false,paused=false,blood=true;
 let S,view={},time=0,prev=0,lastFrame=0,panel=0,selected=-1,plate='',ready=false;
 let classPace=true,lastVoteSave=0;
 try{classPace=localStorage.getItem('nml.classPace')!=='off'}catch{}
@@ -28,8 +28,11 @@ function mixScene(hard=false){
  const battle=['orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
  const combat=battle&&view.title!=='Rescue underway'&&view.title!=='After dark';
  const fx=art==='rats'?'rats':['boots','flood','works13','mail13','dusk13'].includes(art)?'rain':
-  combat||['night','signal','gas','wire13','watch13','pigeon13','relief13'].includes(art)?'front':'dugout';
- soundscape.set(mixer,active&&musicOn?(combat?'battle':'theme'):null,active&&ambientOn&&art!=='quiet'?fx:null,hard)
+  ['night','wire13','watch13'].includes(art)?'night15':
+  ['ration13','kit13','relief13','supply'].includes(art)?'party15':
+  combat||['signal','gas','pigeon13'].includes(art)?'front':'dugout';
+ const score=art==='quiet'?'final15':combat?'battle':'theme';
+ soundscape.set(mixer,active&&musicOn?score:null,active&&ambientOn&&art!=='quiet'?fx:null,hard)
 }
 function audioLabels(){
  const b=$('hear');
@@ -46,7 +49,14 @@ function unlock(){
 }
 function quiet(){
  serial++;
- for(const source of sounding)try{source.stop()}catch{}
+ // A tap can land in the middle of a spoken vowel or explosion.
+ for(const [source,vol] of sounding)try{
+  const now=mixer.currentTime,p=vol.gain;
+  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now);
+  else if(p.cancelScheduledValues){const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now)}
+  p.linearRampToValueAtTime?.(0,now+.014);
+  source.stop(now+.016)
+ }catch{try{source.stop()}catch{}}
  sounding.clear();underVoice(false)
 }
 function play(id,gain=.4,spoken=false,offset=0){
@@ -60,14 +70,21 @@ function play(id,gain=.4,spoken=false,offset=0){
  buffers[key].then(buffer=>{
   if(!buffer||stamp!==serial||muted||(paused&&!pausedMix))return;
   const src=mixer.createBufferSource(),vol=mixer.createGain();
-  src.buffer=buffer;vol.gain.value=gain;src.connect(vol);vol.connect(mixer.destination);sounding.add(src);
+  src.buffer=buffer;vol.gain.value=gain;src.connect(vol);vol.connect(soundscape.output(mixer));sounding.set(src,vol);
   const talks=spoken||id==='story';
   if(talks)underVoice(true);
-  src.onended=()=>{sounding.delete(src);if(talks&&stamp===serial)underVoice(false)};
+  src.onended=()=>{sounding.delete(src);src.disconnect?.();vol.disconnect?.();if(talks&&stamp===serial)underVoice(false)};
   src.start(0,offset)
  })
 }
 function speak(){if(view.story&&blood)play('story',.96,false,time);else if(view.voice)play(view.voice,.98,true)}
+function sceneSound(o){
+ if(!ambientOn||!o.buttons?.length)return;
+ const cue={mail13:'mail15',kit13:'kit15',works13:'shovel15',dusk13:'flooded15'};
+ if(o.confirm&&cue[o.art])play(cue[o.art],.46);
+ else if(o.art==='pigeon13'&&!o.confirm&&o.title==='Release pigeon')play('pigeon15',.58);
+ else if(o.art==='pigeon13'&&!o.confirm)play('flooded15',.45)
+}
 function soldierCount(n){
  const v=String(Math.round(n));if($('nFit').textContent!==v)$('nFit').textContent=v
 }
@@ -169,7 +186,7 @@ function show(o){
  }else{
   choices.className='film';choices.textContent=o.hint||'';notice('')
  }
- if(!restoring){vote.start(o);lastVoteSave=0;ctx.clearRect(0,0,1672,941);backdrop();if(!o.opening)prefetch(o.art);mixScene();if(!o.silent)speak()}
+ if(!restoring){vote.start(o);lastVoteSave=0;ctx.clearRect(0,0,1672,941);backdrop();if(!o.opening)prefetch(o.art);mixScene();if(!o.silent){speak();sceneSound(o)}}
 }
 const opt=(title,sub,tap,detail)=>({title,sub,tap,detail});
 function card(art,title,voice,hint,label,fn,sub=''){

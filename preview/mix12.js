@@ -1,7 +1,15 @@
 // Two independent looping stems. Recordings are packaged locally, including in the offline edition.
 window.classMix=function(){
  const layers={score:{},world:{}},cache={};
- let engine=null,voice=false;
+ let engine=null,voice=false,master;
+ // All stems and one-shots share the same headroom at the board speakers.
+ function output(context){
+  if(!master){
+   master=context.createGain();master.gain.value=.69;
+   master.connect(context.destination)
+  }
+  return master
+ }
  function level(bus){
   if(bus===layers.score)return voice?.105:.39;
   return voice?.16:.52
@@ -35,7 +43,7 @@ window.classMix=function(){
     end(bus,instant);
     if(!buf){bus.name=null;return}
     const src=engine.createBufferSource(),vol=engine.createGain();
-    src.buffer=buf;src.loop=true;src.connect(vol);vol.connect(engine.destination);
+    src.buffer=buf;src.loop=true;src.connect(vol);vol.connect(output(engine));
     vol.gain.value=0;src.onended=()=>{src.disconnect?.();vol.disconnect?.()};
     bus.src=src;bus.vol=vol;
     src.start(0);fade(vol,level(bus),1.05)
@@ -43,6 +51,7 @@ window.classMix=function(){
   }catch{bus.name=null}
  }
  return {
+  output,
   underVoice(on){
    if(voice===on)return;voice=on;
    for(const bus of Object.values(layers))if(bus.vol)fade(bus.vol,level(bus),on?.11:.8)
