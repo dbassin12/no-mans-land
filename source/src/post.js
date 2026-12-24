@@ -12,6 +12,7 @@ export class Post{
   this.rayB=mat(`uniform sampler2D t;uniform vec2 sun;uniform float st;varying vec2 v;void main(){vec2 d=(sun-v)*st;vec3 c=vec3(0);float w=0.;for(int i=0;i<12;i++){float k=1.-float(i)/14.;c+=texture2D(t,v+d*float(i)).rgb*k;w+=k;}gl_FragColor=vec4(c/w,1.);}`,{t:{value:null},sun:{value:new T.Vector2()},st:{value:.05}});
   this.fin=mat(`uniform sampler2D t,b,bw,p,ray,lensT,ao;uniform vec2 sun,res;uniform float gam,rayK,time,blood,hurt,blur,dark,flash,sat,lens,ex,warm,cold,tunnel,scope,letter,soft;varying vec2 v;
   float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(b*x,0.,1.);}
   vec3 scene(vec2 u){vec3 c=texture2D(t,u).rgb;float o=texture2D(ao,u).r;float y=dot(c,vec3(.3,.6,.1));c*=mix(vec3(1.),mix(vec3(o),vec3(1.),smoothstep(.0,.9,c)*.35),1.-smoothstep(.9,3.,y)*.5);vec4 q=texture2D(p,u);return c*(1.-q.a)+q.rgb;}
   void main(){vec2 u=v,c=v-.5;float asp=res.x/res.y;float r=length(c*vec2(asp/1.6,1.));
@@ -24,7 +25,7 @@ export class Post{
    col=pow(max(col,0.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.26);col=pow(max(col,0.),vec3(gam));
    col*=1.-smoothstep(.34,1.02,r)*(.42+tunnel*.9);
    float bn=h(floor(v*res/2.)+floor(time*24.))*.6+h(floor(v*res)+floor(time*24.)*1.7)*.4;col+=(bn-.5)*.050*(1.-y*.55);
-   float ed=smoothstep(.62-blood*.42,1.02-blood*.25,r+ (L.g-.5)*.34);col=mix(col,vec3(.22,.006,.004)*(.45+.75*y),ed*clamp(blood*1.25,0.,1.));col=mix(col,vec3(.5,.02,.01)*y,hurt*.22);
+   if(blood>.004){vec2 bp=c*vec2(asp,1.);float an=atan(bp.y,bp.x),n=vn(bp*2.6+7.)*.52+vn(bp*6.1+vec2(an*.8,3.))*.28+vn(bp*17.+1.)*.13+vn(bp*41.)*.07;float ed=smoothstep(.60-blood*.40,1.04-blood*.22,r+(n-.5)*.50);col=mix(col,mix(vec3(.30,.012,.008),vec3(.075,.002,.002),ed)*(.40+.85*y),ed*clamp(blood*1.25,0.,1.)*.96);}col=mix(col,vec3(.5,.02,.01)*y,hurt*.22);
    if(scope>.5){float q=length(c*vec2(asp,1.));float m=smoothstep(.405,.398,q);float ln=max(smoothstep(.0012,.0,abs(c.x))*step(abs(c.y),.36),smoothstep(.0012,.0,abs(c.y+.02))*step(abs(c.x*asp),.36));col=col*m*(1.-smoothstep(.22,.41,q)*.7);col=mix(col,vec3(0.),ln*.55*m);}
    col=mix(col,vec3(1.,.97,.90),flash);col*=1.-dark;float lb=step(letter*.105,v.y)*step(v.y,1.-letter*.105);col*=lb;gl_FragColor=vec4(col,1.);}`,
    {t:{value:null},b:{value:null},ao:{value:null},bw:{value:null},p:{value:null},ray:{value:null},lensT:{value:null},sun:{value:new T.Vector2()},res:{value:new T.Vector2()},rayK:{value:0},time:{value:0},blood:{value:0},hurt:{value:0},blur:{value:0},dark:{value:0},flash:{value:0},sat:{value:1},lens:{value:0},ex:{value:1},warm:{value:0},cold:{value:0},tunnel:{value:0},scope:{value:0},letter:{value:0},gam:{value:1},soft:{value:1}});

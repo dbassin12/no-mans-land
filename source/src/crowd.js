@@ -61,6 +61,7 @@ export class Man{constructor(o){this.id=UID++;this.x=0;this.y=0;this.z=0;this.ya
 function rows(c,t,o,k){const q=CL[c],f=t*20;let a,b;if(q.loop){const m=((f%q.n)+q.n)%q.n;a=Math.floor(m);b=(a+1)%q.n;o[k+2]=m-a}else{const m=clamp(f,0,q.n-1.001);a=Math.floor(m);b=Math.min(a+1,q.n-1);o[k+2]=m-a}o[k]=q.row+a;o[k+1]=q.row+b}
 // matrices of a man's bones this moment (for hits, sounds, falling)
 export function pose(m,out){const o=[0,0,0];rows(m.clip,m.t,o,0);const a=o[0]*NB*12,b=o[1]*NB*12,f=o[2];for(let i=0;i<NB*12;i++)out[i]=animM[a+i]*(1-f)+animM[b+i]*f;if(m.pc&&m.w<1){rows(m.pc,m.pt,o,0);const c=o[0]*NB*12,w=m.w;for(let i=0;i<NB*12;i++)out[i]=out[i]*w+animM[c+i]*(1-w)}return out}
+export const kinds=()=>[...new Set(batches.map(b=>b.id))];
 export const stats={n:[0,0,0]};const by={};
 export function update(cam,q=1){PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FR.setFromProjectionMatrix(PM);for(const b of batches){b.n=0;by[b.id+b.lod]=b}stats.n=[0,0,0];const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;const L=[];
  for(const m of men){if(!m.vis)continue;const dx=m.x-cx,dy=m.y+1-cy,dz=m.z-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);m.d=d;SP.center.set(m.x,m.y+.9,m.z);SP.radius=1.5;if(d>3&&!FR.intersectsSphere(SP)&&d>16)continue;L.push(m)}
