@@ -41,6 +41,8 @@ const HOW = {
 // starting a part again, or going back to one, begins it as it began the first time: the same men lost, the same number standing
 const was = {};
 export function begin(part, fresh, men) {
+  const raw = G.men,
+    old = was[part];
   if (fresh && was.game === G.flags && was.part >= part) {
     const q = was[part] || { me: 0, played: [], men, f: {} };
     G.me = q.me;
@@ -48,11 +50,11 @@ export function begin(part, fresh, men) {
     G.men = q.men;
     for (const k in G.flags) delete G.flags[k];
     Object.assign(G.flags, q.f);
-  } else if (fresh) G.men = Math.min(G.men, men);
+  } else if (fresh) G.men = was.part === part && old && old.raw === raw ? old.men : Math.min(raw, men);
   if (was.game !== G.flags) for (const k in was) delete was[k];
   was.game = G.flags;
   was.part = part;
-  was[part] = { me: G.me, played: [...G.played], men: G.men, f: { ...G.flags } };
+  was[part] = { raw, me: G.me, played: [...G.played], men: G.men, f: { ...G.flags } };
 }
 // the last of the fourteen names is hit, but never killed: nobody comes back from the dead
 export const lastMan = () => G.played.length >= MEN.length - 1;

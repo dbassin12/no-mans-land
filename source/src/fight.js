@@ -433,9 +433,9 @@ export async function fight(o = {}) {
     P.free = true;
     fadeBg(0, 1);
     bed('battle', 0.5);
-    UI.men(G.men);
-    UI.show('men');
   }
+  UI.men(G.men);
+  UI.show('men'); // also for a man who was brought here in the dark
   for (const g of guns) {
     g.on = false;
     g.quiet();
@@ -792,9 +792,15 @@ export async function fight(o = {}) {
     await wait(0.6);
     await fade(1, 2.2);
     UI.clear();
+    // SPACE turns the page now, it must not throw him on the ground as well. and the class has to be able to talk over the fight
+    P.free = false;
+    S.bus('world', 0.25, 1.5);
+    S.bus('amb', 0.4, 1.5);
     await UI.page(
       '<p class="q">Why they could not stay</p><p class="t">The Germans attacked from both sides. The bombs (hand grenades) ran out. Nobody could bring more across no man\'s land through the shells and machine guns.</p>',
     );
+    S.bus('world', 1, 0.6);
+    S.bus('amb', 1, 0.6);
     // the way back: heard and counted, not seen
     UI.men(G.men);
     UI.show('men');
