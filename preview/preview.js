@@ -23,9 +23,36 @@ function setMute(val){
 const soundscape=window.classMix();
 let musicOn=true,ambientOn=true;
 try{musicOn=localStorage.getItem('NMLmusic')!=='off';ambientOn=localStorage.getItem('NMLatmos')!=='off'}catch{}
+// A blocked audio context is normal on a newly opened classroom board.
+// The dedicated button unlocks it without advancing or starting a mission.
+const titleSound=$('titleSound');
+let titleOn=true;
+function titlePlaying(){
+ return titleOn&&!muted&&(musicOn||ambientOn)&&!paused&&!document.hidden&&mixer?.state==='running'
+}
+function titleLabel(){
+ titleSound.hidden=!view.opening;
+ if(!view.opening)return;
+ const playing=!!titlePlaying();
+ const label=!musicOn&&!ambientOn?'Audio settings':muted?'Unmute & play':
+   playing?(musicOn?'Stop music':'Stop rain'):(musicOn?'Play music':'Play rain');
+ titleSound.querySelector('span').textContent=label;
+ titleSound.setAttribute('aria-label',label);
+ titleSound.setAttribute('aria-pressed',String(playing))
+}
+function syncTitle(){
+ if(!ready||!view.opening||paused)return;
+ titleLabel();
+ mixScene()
+}
 function mixScene(hard=false){
  if(restoring||!mixer)return;
- const active=!muted&&!view.opening;
+ if(view.opening){
+  const on=titlePlaying();
+  soundscape.set(mixer,on&&musicOn?'title18':null,on&&ambientOn?'rain':null,hard,true);
+  return
+ }
+ const active=!muted;
  const art=view.art;
  const battle=[...terrain,'bombard17','orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
  const combat=battle&&view.title!=='Rescue underway'&&view.title!=='After dark';
@@ -37,18 +64,34 @@ function mixScene(hard=false){
  soundscape.set(mixer,active&&musicOn?score:null,active&&ambientOn&&art!=='quiet'?fx:null,hard)
 }
 function audioLabels(){
+ titleLabel();
  const b=$('hear');
  b.querySelector('span').textContent=muted?'Unmute':'Listen';
  b.setAttribute('aria-label',muted?'Unmute':'Replay narration');
  b.disabled=muted?false:!view.voice
 }
 function underVoice(on){soundscape.underVoice(on);$('hear').classList.toggle('live',on&&!!view.voice)}
-function unlock(){
+function unlock(gesture=true){
  try{
-  mixer??=new(window.AudioContext||window.webkitAudioContext)();
-  if(mixer.state!=='running')mixer.resume().catch(()=>{})
+  if(!mixer){
+   mixer=new(window.AudioContext||window.webkitAudioContext)();
+   mixer.addEventListener?.('statechange',syncTitle)
+  }
+  if(gesture&&mixer.state!=='running')mixer.resume().then(syncTitle).catch(titleLabel)
  }catch{}
 }
+titleSound.onclick=()=>{
+ if(!ready||!view.opening||paused)return;
+ if(!musicOn&&!ambientOn){pause();return}
+ if(titlePlaying()){
+  titleOn=false;syncTitle();return
+ }
+ titleOn=true;
+ const wasMuted=muted;
+ if(wasMuted)setMute(false);
+ unlock();
+ if(wasMuted)home();else syncTitle()
+};
 function quiet(){
  serial++;
  // A tap can land in the middle of a spoken vowel or explosion.
@@ -310,6 +353,8 @@ function restore(a){
 }
 function home(){
  fresh();
+ // A return from Pause or Restart may have left the existing context suspended.
+ if(titleOn&&!muted&&!document.hidden&&(musicOn||ambientOn))unlock(!!mixer);
  const a=getSave(),buttons=[{title:muted?'Start muted':'Start with voice',sub:a?'Start a new mission':'One class · 120 soldiers',gold:!a,tap:brief}];
  if(a)buttons.push({title:'Resume mission',sub:'Continue in this tab',tap:()=>restore(a),gold:true});
  show({art:'intro',opening:true,title:'Western Front · 1916',buttons})
@@ -985,7 +1030,13 @@ $('full').onclick=async()=>{
   resume()
  }catch{$('full').textContent='Use board fullscreen'}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!view.opening)pause()});
+document.addEventListener('visibilitychange',()=>{
+ if(!view.opening){if(document.hidden)pause();return}
+ if(document.hidden)soundscape.set(mixer,null,null,true);
+ else if(!paused){if(titleOn&&!muted&&(musicOn||ambientOn))unlock(false);syncTitle()}
+});
+window.addEventListener?.('pagehide',()=>{if(view.opening)soundscape.set(mixer,null,null,true)});
+window.addEventListener?.('pageshow',syncTitle);
 document.addEventListener('fullscreenchange',settings);
 document.addEventListener('webkitfullscreenchange',settings);
 const prepare=async im=>{

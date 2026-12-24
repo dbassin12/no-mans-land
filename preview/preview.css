@@ -187,3 +187,9 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
 #evidence{position:absolute;bottom:25.8%;left:5%;width:90%;display:flex;gap:1.2%;align-items:stretch;justify-content:center;pointer-events:none}
 #evidence div{flex:1;max-width:43%;font:600 calc(1.68*var(--u))/1.2 Arial,sans-serif;text-align:center;text-wrap:balance;background:#051525f2;border:.1em solid #e6c57f;padding:.45em .48em .56em;border-radius:.38em;box-shadow:0 5px 16px #030a12a8}
 #evidence b{display:block;font:700 calc(2.22*var(--u))/1.1 Field,sans-serif;letter-spacing:.03em;margin-bottom:.22em;text-transform:uppercase;color:var(--gold)}
+
+/* Title playback never covers the picture caption or the start buttons. */
+#titleSound{position:absolute;top:1.4%;right:6.95%;width:17.3%;height:8.7%;padding:0 .15em;display:flex;align-items:center;justify-content:center;gap:.29em;min-height:0;color:var(--gold);background:#07182bf5;border-color:currentColor;font-size:calc(2.05*var(--u));white-space:nowrap}
+#titleSound svg{width:1.23em;height:1.23em}
+#titleSound[aria-pressed=true]{background:#ffcf68;color:#071729;border-color:#ffe6a6}
+#stage.opening #pause{top:1.4%}
