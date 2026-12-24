@@ -185,11 +185,11 @@ function judge() {
     lo = time('low');
   let i = lo > 70 ? 4 : lo > 45 ? 3 : 2;
   G.took = [Math.round(lo * 10) / 10];
-  if (lo < 22)
-    // the last number is the limit in milliseconds. waiting for each picture takes longer than drawing one after another does: a Mac mini needs 23 here and still shows 60 a second at the best setting
+  if (lo < 26)
+    // the last number is the limit in milliseconds. waiting for each picture takes longer than drawing one after another does: a Mac mini that is busy with other work needs 23 here and still shows 60 a second at the best setting. if this guess is too high, auto() steps down within seconds
     for (const [q, k, lim] of [
-      ['mid', 1, 22],
-      ['high', 0, 33],
+      ['mid', 1, 32],
+      ['high', 0, 40],
     ]) {
       const t = time(q);
       G.took.push(Math.round(t * 10) / 10);
