@@ -100,7 +100,7 @@ const votes21=[
   ],sounds:['mail15','move']
  },
  {
-  ask:'The front section is cut off. What do you order?',
+  ask:'The British are outnumbered at the bend. What do you order?',
   orders:[
    ['Send help forward','Help the isolated men','More men enter the narrow trench to help the front section.'],
    ['Bring them back','Regroup behind the turn','The front section must get back without help.']

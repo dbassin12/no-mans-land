@@ -68,7 +68,7 @@ function audioLabels(){
  const b=$('hear');
  b.querySelector('span').textContent=muted?'Unmute':'Listen';
  b.setAttribute('aria-label',muted?'Unmute':'Replay narration');
- b.disabled=muted?false:!view.voice
+ b.disabled=!muted&&!view.voice&&!(view.story==='breach'&&blood)
 }
 function underVoice(on){soundscape.underVoice(on);$('hear').classList.toggle('live',on&&!!view.voice)}
 function unlock(gesture=true){
@@ -322,7 +322,7 @@ function checkpoint(){
  if(!S.mode||S.ended||restoring)return;
  try{
   if(S.orders.length>180){clearSave();return}
-  sessionStorage.setItem(saveKey,JSON.stringify({layout:17,storyVotes:!!S.storyVotes,classic:!!S.classic,mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,inspection:view.inspection,voteElapsed:view.timer?vote.elapsed():0}))
+  sessionStorage.setItem(saveKey,JSON.stringify({layout:17,storyVotes:!!S.storyVotes,threeWaves:!!S.threeWaves,classic:!!S.classic,mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,inspection:view.inspection,voteElapsed:view.timer?vote.elapsed():0}))
  }catch{}
 }
 function clearSave(){try{sessionStorage.removeItem(saveKey)}catch{}}
@@ -341,8 +341,8 @@ function getSave(){
 function fresh(){
  S={dead:0,hurt:0,sick:0,distance:0,shell:1,route:0,round:0,settled:false,captured:false,ammo:false,food:0,delay:0,pressure:0,log:[],short:false,orders:[],defLoss:0}
 }
-function begin(mode,deck=makeDeck(),compare=null,classic=false,storyVotes=true){
- fresh();S.classic=classic;S.storyVotes=storyVotes;
+function begin(mode,deck=makeDeck(),compare=null,classic=false,storyVotes=true,threeWaves=!classic&&storyVotes&&deck.length>=48){
+ fresh();S.classic=classic;S.storyVotes=storyVotes;S.threeWaves=threeWaves;
  S.mode=mode;S.deck=deck;S.compare=compare;S.pressure=drawCard(0,3);S.short=mode!=='full';
  S.extended=!S.short&&deck.length>=48;
  if(S.extended)card('waiting','Company briefing','class13','Find a clue. Argue both sides. Vote, then tap twice.','Take command',waiting,
@@ -359,7 +359,7 @@ function restore(a){
  // Reapply only index choices against built-in actions, never text from storage.
  restoring=true;
  try{
-  begin(a.mode,a.deck,a.compare,a.layout!==17||!!a.classic,a.storyVotes===true);
+  begin(a.mode,a.deck,a.compare,a.layout!==17||!!a.classic,a.storyVotes===true,a.layout===17&&!a.classic&&a.storyVotes===true&&a.threeWaves===true&&a.deck.length>=48);
   const orders=a.orders.slice();let n=0,legacy=a.layout!==17;
   for(let guard=0;guard<320;guard++){
    if(!report.hidden)throw Error('Already finished');
@@ -382,7 +382,9 @@ function restore(a){
     view.voteElapsed=Number.isFinite(a.voteElapsed)?Math.max(0,Math.min(view.timer||0,a.voteElapsed)):0;
     vote.start(view);lastVoteSave=vote.elapsed();ctx.clearRect(0,0,1672,941);backdrop();prefetch(view.art);mixScene();speak();return
    }
-   selected=orders[n++];view.buttons[selected].tap()
+   // Rebuild the prefix as we go so a retry after resuming only rewinds
+   // the counterattack, just as it would on an uninterrupted playthrough.
+   selected=orders[n++];S.orders.push(selected);view.buttons[selected].tap()
   }
  }catch{}
  restoring=false;clearSave();home();notice('Saved turn unavailable. Start a new mission.')
@@ -587,9 +589,9 @@ function fortify(first,second){
     (S.signal?'  /  ~'+second[i]+' through':'')]);
  const advice=(S.signal?'Wave 1 / estimated wave 2':S.deck[48]>=.5?'Wave 1 · Expect a heavier second wave':'Wave 1 · No second report')+' before gun (+5) and reserves (+3).';
  decide('works13','One wall to rebuild','works13',advice,
-  names.map((name,i)=>opt('ABC'[i]+' · '+name,'+1 in both waves',()=>{
+  names.map((name,i)=>opt('ABC'[i]+' · '+name,S.threeWaves?'+1 in all three waves':'+1 in both waves',()=>{
    S.wall=i;record('Sandbags',name+' reinforced. Stops one more attacker in each wave.');
-   card('works13','Sandbags at '+name,'approach13',S.captured?'You had to turn the defenses around to face the counterattack.':'Shells tore up the parapet. Sandbags restore some cover.',S.classic?'Deploy':'Take cover',enemy,'+1 defense at '+name+' in both waves')
+   card('works13','Sandbags at '+name,'approach13',S.captured?'You had to turn the defenses around to face the counterattack.':'Shells tore up the parapet. Sandbags restore some cover.',S.classic?'Deploy':'Take cover',enemy,'+1 defense at '+name+(S.threeWaves?' in all three waves':' in both waves'))
   },'Keep the extra cover here throughout the battle.')),{evidence:info})
 }
 function dispatch(){
@@ -770,6 +772,9 @@ function charge(a){
 }
 function exchange(meters,hits,withdraw=false){
  const fit=countFit(),start=S.distance;
+ // The support party stays behind the crossing. A very costly last push
+ // used to spend the same men again in the rescue and the counterattack.
+ if(S.threeWaves)hits=Math.min(hits,Math.max(0,fit-42));
  const action=withdraw?'withdraw':S.round===1?['cover','shell','push'][S.first]:S.action==='Use barrage'?'barrage':S.round===3?'dash':'bound';
  const plan=crossingPlan17(action,S.route,S.round,start,meters,hits,S.deck[19]);
  film(terrain[S.route],plan.title,plan.hint,plan.duration,()=>{
@@ -819,13 +824,13 @@ function clash(plan){
    soldierCount(fit-hits*Math.min(1,Math.max(0,(t-2.8)/4.25)))
  },[[0,'grapple',.78],[1.35,'lock',.17],[4.8,'lock',.18],[6.21,'lock',.2]])
 }
-// Each route gets two stories. Only a first breach across multiple routes can
-// trigger the original close-quarters film. The two scenes never repeat in one defense.
+// The first two waves use distinct route stories. Wave three brings the close fight.
+// The practice gallery still offers all seven stories in any order.
 let deckOfFilms=[],lastShown=-1;
 function storyGallery(){
  fresh();
  show({art:'bay',title:'Breakthroughs · Play a story',gallery:true,practiceOnly:true,still:true,
-  buttons:[opt('Back to briefing','',brief),opt('The blue scarf','Close combat · Class vote',()=>screenTale(6)),
+  buttons:[opt('Back to briefing','',brief),opt('The blue scarf','British outnumbered',()=>screenTale(6)),
    {title:'Surprise me',sub:'Shuffle the seven stories',gold:true,tap:()=>screenTale(nextDemo())}]});
  const grid=$('tales');
  grid.replaceChildren();
@@ -880,8 +885,10 @@ function storyVote21(i,info,side,done){
  const v=votes21[i],scene=tales20[i],art=i===6?'breach':scene.id,unit=v.cases[side];
  const wave=info.wave;
  const buttons=v.orders.map(([name,sub,detail],idx)=>opt(name,sub,()=>{
+   const largest=Math.max(unit[1][0]+unit[1][1],unit[2][0]+unit[2][1]);
+   const elsewhere=Math.max(0,Math.min(info.through-1,info.available-largest));
    const results=v.orders.map((order,n)=>({
-    name:order[0],sound:v.sounds[n],...cost21(unit[n+1],info.through,info.available)
+    name:order[0],sound:v.sounds[n],elsewhere,...cost21(unit[n+1],S.threeWaves?1+elsewhere:info.through,info.available)
    }));
    done({i,wave,side,scene,art,chosen:results[idx],other:results[1-idx],through:info.through})
  },detail));
@@ -907,7 +914,8 @@ function outcome21(choice,advance,compare=false,silent=false){
  ];
  if(!wave)buttons.push({title:'Change the clue',sub:'Same story, new conditions',tap:()=>practiceVote21(i,1-side)});
  const caption=compare?'What if? · '+difference:wave?'Wave '+wave+' · Breakthrough':'Practice · Breakthrough';
- const extra=through>1?(through-1)+(through===2?' was':' were')+' hit elsewhere in the breach.':'';
+ const elsewhere=chosen.elsewhere??(through-1);
+ const extra=elsewhere?elsewhere+(elsewhere===1?' was':' were')+' hit elsewhere in the breach.':'';
  const accounting=compare?'Your order stands · '+actual:
    [votes21[i].included,extra].filter(Boolean).join(' ')||
    (wave?'Earlier shelling is separate.':'Practice only · No mission losses.');
@@ -960,12 +968,12 @@ function renderVote21(o){
 function breakthrough20(){
  let previous=-1;
  return (done,info)=>{
-  const pick=chooseTale20(S.deck[info.first?18:22],info.gaps,info.first,previous);
+  const pick=info.wave===3?6:chooseTale20(S.deck[info.first?18:22],info.gaps,!S.threeWaves&&info.first,previous);
   previous=pick;
-  if(!restoring){
+  if(!restoring&&pick!==6){
    try{localStorage.setItem('nml.lastStory',String(pick))}catch{}
   }
-  // Cards 39 and 40 are stable across reloads and are independent of the
+  // Cards 39–41 are stable across reloads and are independent of the
   // attack pattern. A classic short deck reuses the unused low bits.
   const clue=Math.floor((S.deck[38+info.wave]??S.deck[info.first?18:22])*128)%2;
   const resolve=S.storyVotes?()=>storyVote21(pick,info,clue,done):done;
@@ -974,16 +982,16 @@ function breakthrough20(){
 }
 function blueScarf(done,wave=0){
  const seq=[
-  ['breach','The counterattack','German troops drop in with spades and rifles.'],
+  ['breach',wave===3?'Wave 3 · Overwhelmed':'British outnumbered','The Germans outnumber the British at this bend in the trench.'],
   ['scarf','At the bend','The man in the blue scarf strikes back with his bayonet.'],
   ['last','A second rifleman','Another German fires. The man in the blue scarf is killed.']
  ];
  let last='';
- film('breach',seq[0][1],blood?seq[0][2]:'German troops break into one section.',12.25,done,(c,t)=>{
+ film('breach',seq[0][1],seq[0][2],12.25,done,(c,t)=>{
    const i=t<4.25?0:t<8.3?1:2,[pic,head,sub]=seq[i];
    if(last!==pic+blood){
      last=pic+blood;view.art=pic;backdrop();$('status').textContent=head;
-     choices.textContent=blood?sub:['German troops break into one section.','The defenders fight at close quarters.','Men on both sides fall in the struggle.'][i]
+     choices.textContent=view.hint=blood?sub:[seq[0][2],'The defenders fight at close quarters.','Men on both sides fall in the struggle.'][i]
    }
    if(!blood){melee11(c,Math.min(t*.666,8),0,false);return}
    mood10(c,'battle',t);
@@ -1064,10 +1072,14 @@ function deliver(ammo){
  if(ammo){S.hurt-=S.delivery;S.dead+=S.delivery}
  const outcome=ammo?'Extra ammunition arrived. '+S.delivery+' died of wounds.':'The wounded got dressings. No extra ammunition arrived.';
  record(ammo?'Ammunition':'Bandages',outcome);
- card('defend','Counterattack expected',S.captured?'retake':null,outcome,S.extended?'Read the scout report':S.classic?'Deploy':'Take cover',S.extended?readFlank:enemy,S.captured?'Hold the captured trench':'Hold your original trench')
+ card('defend','Counterattack expected',S.captured?'retake':null,outcome,S.extended?'Read the scout report':S.classic?'Deploy':'Take cover',S.extended?readFlank:enemy,S.threeWaves?'3 waves · 12 through in total means retreat':S.captured?'Hold the captured trench':'Hold your original trench')
 }
 function enemy(){defense()}
 function infantry(wave,next){
+ if(wave===2){
+  film('advance','Wave 3 · German assault','25 Germans charge. Can you contain the breach?',3.3,next,null,
+   [[.08,'whistle',.24],[.48,'move',.48],[1.2,'burst',.31],[2.16,'maxim',.34]],{mood:'battle'});return
+ }
  if(wave){next();return}
  film('advance','The German advance',S.classic?'Red attacks from the right.':'The guns lift. Red attacks from the right.',2.85,()=>{
   if(blood)flashScene('volley','Return fire','The defenders open fire from behind the parapet.',next);
@@ -1081,9 +1093,9 @@ function bombard(wave,lane,loss,killed,next){
  const cues=[];
  for(const [j,b] of times.entries())cues.push([b-.69,'incoming',.24],[b,j===1?'burst':'boom',j===2?.56:.44]);
  const hint='Route '+letter+' · '+route+' loses 1 defense · '+killed+' killed · '+(loss-killed)+' wounded';
- const warning='Take cover! The Germans are shelling your trench.';
+ const warning=wave===2?'A third barrage. Fresh German troops are massing behind the smoke.':'Take cover! The Germans are shelling your trench.';
  let revealed=false;
- film('bombard17','German artillery · '+(wave+1)+'/2',warning,dur,()=>{
+ film('bombard17','German artillery · '+(wave+1)+(S.threeWaves?'/3':'/2'),warning,dur,()=>{
   record('Artillery · Wave '+(wave+1),hint+'. Included in the wave total.');
   next()
  },(g,t)=>{
@@ -1109,7 +1121,7 @@ $('explain').onclick=()=>{
 function defenseLesson(){
  // Optional practice uses its own
  // positions and never consume supplies, draw incidents or write a checkpoint.
- const before=view,previousTime=time,picked=selected;
+ const before=view,previousTime=time,picked=selected,three=!!(view.opening||S.threeWaves);
  const back=()=>{
   if(before.opening){home();return}
   show({...before,silent:true});time=previousTime;
@@ -1120,9 +1132,9 @@ function defenseLesson(){
   const lane=swapped?2:1;
   const {stops,thru}=window.defenseForecast([4,3,4],[4,8,8],swapped?1:2,lane,ammo);
   const hint=thru?'Route '+'ABC'[lane]+' · 8 attack · '+stops[lane]+' stopped · '+thru+' through':'0 through · The extra ammunition covers all three routes.';
-  const voice=swapped?(ammo?'both13':'swap13'):(ammo?'ammo13':'howLine');
-  show({art:'map',practiceOnly:true,title:'Practice · Hold the line',voice,hint,
-   draw:(g,t)=>window.practice17(g,reduceMotion?6.4:Math.min(t,6.4),swapped,ammo,blood),
+  const voice=swapped?(ammo?'both13':'swap13'):(ammo?'ammo13':three?'rules22':'howLine');
+  show({art:'map',practiceOnly:true,title:'Practice · Hold the line',voice,hint:hint+(three?' · 12 through in 3 waves = retreat':''),
+   draw:(g,t)=>window.practice17(g,reduceMotion?6.4:Math.min(t,6.4),swapped,ammo,blood,three),
    cues:reduceMotion?[]:[[.07,'move',.16],[1.28,'maxim',.17],[3.32,'volley',.15]],
    buttons:[
     opt(swapped?'Swap back':'Swap units','Switch gun and reserves',()=>{swapped=!swapped;practice()}),
@@ -1134,9 +1146,15 @@ function defenseLesson(){
 }
 function defense(){
  let first=true,nextWaveCard=12;
- startDefense10({heavy:S.extended&&S.deck[48]>=.5,wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
-  rand:n=>drawCard(nextWaveCard++,n),sayEffect:play,breach:breakthrough20(),outcome:outcome21,
-  target:wave=>drawCard(20+wave,3),bombard:S.classic?null:bombard,advance:infantry,
+ const logStart=S.log.length,ordersStart=S.orders.length;
+ const retry=()=>{
+  S.defLoss=0;S.log.length=logStart;S.orders.length=ordersStart;
+  defense()
+ };
+ startDefense10({three:S.threeWaves,retry,heavy:S.extended&&S.deck[48]>=.5,wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
+  // Each pattern takes three draws. Skip the crossing and story slots on the last wave.
+  rand:n=>{if(nextWaveCard===18)nextWaveCard=42;return drawCard(nextWaveCard++,n)},sayEffect:play,breach:breakthrough20(),outcome:outcome21,
+  target:wave=>drawCard(wave===2?45:20+wave,3),bombard:S.classic?null:bombard,advance:infantry,
   report:({wave,gun,res,extra,through,killed,hurt,choice})=>{
     if(choice){
      const {chosen,scene}=choice;
@@ -1152,7 +1170,7 @@ function defense(){
    S.defLoss=0;S.dead+=dead;S.hurt+=hurt;S.held=S.captured&&held;S.stopped=held;
    S.summary=summary;record('Defense',summary);
    card('loss',S.held?'Captured trench held':held?'Original line held':'Forced to retreat',null,
-   'Counterattack · '+dead+' killed · '+hurt+' wounded','Zoom out',zoom,'See the cost of the attack')
+   (S.threeWaves?breaks+' through in 3 waves':'Counterattack')+' · '+dead+' killed · '+hurt+' wounded','Zoom out',zoom,'See the cost of the attack')
   }
  })
 }
@@ -1179,7 +1197,7 @@ function score(){
  const row=report.querySelector('.row');
  addButton(row,'Review orders',()=>diary(0));
  addButton(row,'Replay zoom',zoom);
- addButton(row,'Try same mission',()=>begin(S.mode,S.deck,[S.held?180:0,S.dead,S.hurt],S.classic),'gold');
+ addButton(row,'Try same mission',()=>begin(S.mode,S.deck,[S.held?180:0,S.dead,S.hurt],S.classic,S.storyVotes,S.threeWaves),'gold');
  addButton(row,'New mission',home)
 }
 function diary(i){
@@ -1199,7 +1217,7 @@ function settings(){
  $('reset').classList.toggle('warning',resetArmed);
  $('full').textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'Exit full screen':'Full screen';
  $('script').textContent=resetArmed?'Restarting clears this class’s current mission. Tap Confirm restart or Resume.':
-  view.dilemma?view.hint+' '+view.clue:view.voice?narrator[view.voice][0]:view.story==='breach'&&blood?'They’ve crossed no man’s land. One section is outnumbered. The soldier in the blue scarf fights back. Then another rifle fires.':
+  view.dilemma?view.hint+' '+view.clue:view.voice?narrator[view.voice][0]:view.story==='breach'&&blood?'They’ve crossed no man’s land. The British are outnumbered in this section. The soldier in the blue scarf fights back. Then another rifle fires.':
   view.hint||'Vote together. Preview an order, then tap it again to confirm. You can change your mind before the second tap.'
 }
 function pause(){
@@ -1225,8 +1243,8 @@ function resume(){
 }
 $('pause').onclick=pause;$('resume').onclick=resume;
 $('hear').onclick=()=>{
- if(paused||(!view.voice&&!muted))return;
- if(view.story&&view.voice&&!muted){
+ if(paused||(!view.voice&&!muted&&!(view.story==='breach'&&blood)))return;
+ if(view.story&&!muted){
   const {story,next,wave}=view;
   unlock();playTale(storyArt20.indexOf(story),next,wave);return
  }
