@@ -96,14 +96,15 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
 #result .eyebrow{color:#ffda82}
 #result .row button{font-size:1.07em}
 #stage.opening #status{top:5%;width:auto;min-width:0;font-size:calc(1.6*var(--u));height:auto;padding:.5em 1em;background:#08192de8}
-#openingLogo{position:absolute;inset:auto 0 13% 0;padding:9% 0 2.6%;background:linear-gradient(transparent,#04111ffd);text-align:center;color:#fff2d8;text-transform:uppercase;line-height:.92;font-size:calc(7*var(--u));text-shadow:0 .05em .08em #0008;pointer-events:none}
-#openingLogo b{font-size:.29em;display:block;color:#ffce6c;letter-spacing:.17em;margin:.45em auto 0}
+/* The logo and buttons meet at one edge. Keep the bar inside its own row. */
+#stage.opening{--menu-height:14.5%}
+#openingLogo{position:absolute;inset:auto 0 var(--menu-height) 0;padding:9% 0 2.1%;background:linear-gradient(transparent,var(--navy));text-align:center;color:#fff2d8;text-transform:uppercase;line-height:1;font-size:calc(7*var(--u));text-shadow:0 .05em .08em #0008;pointer-events:none}
+#openingLogo b{font-size:.29em;line-height:1.12;display:block;color:#ffce6c;letter-spacing:.17em;margin:.38em auto 0}
 #stage:not(.opening) #openingLogo{display:none}
 #stage.opening #hear,#stage.opening #vitals{display:none}
-#stage.opening #choices{bottom:0;height:13%;padding:.23em .33em;justify-content:center}
+#stage.opening #choices{inset:auto 0 0;height:var(--menu-height);padding:calc(.95*var(--u)) 1%;justify-content:center;box-shadow:none}
 #stage.opening #choices button{max-width:42%;font-size:calc(2.6*var(--u))}
 #stage.opening #choices.orders button small{font-size:calc(1.42*var(--u))}
-#stage.opening #choices.orders{box-shadow:0 0 0 1em #051525}
 #pins .touch.marked{background:#ffc03015;outline:calc(.2*var(--u)) solid var(--gold)}
 #stage #screen{z-index:9}
 #stage #result{z-index:6}
