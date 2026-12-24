@@ -37,12 +37,14 @@ function crossing(ctx,t,route,blood=true){
   const cover=Math.max(stop,kneel?ease((t-kneel)/.26):0);
   const local=Math.max(0,Math.min(t,hit||9,kneel||9)-start);
   const f=clamp(local/run),size=.96+z*.00155+(i%3)*.025;
-  const x=230+extra*(1-f)+f*(1150+extra)+Math.sin(f*9+i*3)*15*Math.sin(f*Math.PI)+fall*36+cover*14;
+  // The leading man reaches 55 m of the 180 m objective at the end of this shot.
+  const progress=clamp(local/(5-start));
+  const x=252+extra*.9+progress*(1170*55/180-32-16*(i%3))+Math.sin(f*9+i*3)*7*Math.sin(f*Math.PI)+fall*19+cover*4;
   const u=Math.max(0,Math.min(10.99,(x-310)/100)),j=Math.floor(u);
   const y=lane[j]+(lane[j+1]-lane[j])*ease(u-j)+34+z*(.63+.37*Math.sin(f*Math.PI))
     +Math.cos(12*f+i*11)*11+Math.sin(Math.PI*f)*3;
   const speed=ease(live/.16)*(1-cover)*(1-fall);
-  const cycle=local*(2.46+.065*(i%4))+i*.368;
+  const cycle=local*(1.58+.046*(i%4))+i*.368;
   const p=cycle%1;
   const hip=34+speed*(3-3*Math.sin(4*Math.PI*(p-.06)))+6*Math.sin(Math.PI*clamp((live-.04)/.33))-cover*13-fall*25;
   men.push({x,y,fall,cover,hip,p,i,local,live,speed,size,death})
@@ -81,7 +83,7 @@ function crossing(ctx,t,route,blood=true){
    const kick=q<.41?0:Math.sin(Math.PI*(q-.41)/.59);
    const reach=q<.41?21-q*102.44:-21*Math.cos((q-.41)*Math.PI/.59)-12*Math.sin((q-.41)*Math.PI*2/.59);
    const stance=far?-13:11;
-   let a=stance*(1-speed)+reach*speed,b=hip-5-24*kick*speed;
+   let a=stance*(1-speed)+reach*.51*speed,b=hip-5-24*kick*speed;
    a+=cover*(far?-10:7);
    a=a*front-lean*(far?45:36);b=b*front+(far?1:6)*fall;
    const h=far?-3:2,dy=b-2,dx=a-h,d=Math.max(.1,Math.hypot(dx,dy));

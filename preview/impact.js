@@ -165,8 +165,8 @@
         const set=shotSets[route]||shotSets[1];
         for(let i=0;i<3;i++)shell(set[2*i],set[2*i+1],t-[.65,2.35,4.15][i],i===0?.63:.46,i+2);
         for(let i=0;i<4;i++){
-          tracer(1437,168,553+i*32,y+noise(i+1)*107-60,t-1.30-i*.138,.26,i+19,.78);
-          tracer(1412,678,1005+24*i,y+noise(i+2)*121-65,t-3.40-i*.124,.2,i+29,.72);
+          tracer(1437,168,324+i*27,y+noise(i+1)*107-60,t-1.30-i*.138,.26,i+19,.78);
+          tracer(1412,678,415+24*i,y+noise(i+2)*121-65,t-3.40-i*.124,.2,i+29,.72);
         }
       } else {
         const z=wrap(t,8.6);
