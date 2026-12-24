@@ -203,7 +203,7 @@ function loop(ms){
 const saveKey='nml.mission.12',events=['night','signal','gas'];
 let restoring=false, resetArmed=false,pausedMix=false;
 function makeDeck(){
- const cards=Array.from({length:48},()=>Math.random());
+ const cards=Array.from({length:49},()=>Math.random());
  try{
   const last=localStorage.getItem('NMLincident');
   const k=Math.floor(cards[5]*3);
@@ -223,7 +223,7 @@ function clearSave(){try{sessionStorage.removeItem(saveKey)}catch{}}
 function getSave(){
  try{
   const a=JSON.parse(sessionStorage.getItem(saveKey));
-  if(a&&['full','attack','corner'].includes(a.mode)&&Array.isArray(a.deck)&&[24,48].includes(a.deck.length)&&
+  if(a&&['full','attack','corner'].includes(a.mode)&&Array.isArray(a.deck)&&[24,48,49].includes(a.deck.length)&&
     a.deck.every(v=>Number.isFinite(v)&&v>=0&&v<1)&&Array.isArray(a.orders)&&a.orders.length<=180&&
     a.orders.every(v=>Number.isInteger(v)&&v>=0&&v<=3)){
      if(!Array.isArray(a.compare)||a.compare.length!==3||!a.compare.every(v=>Number.isInteger(v)&&v>=0&&v<=180))a.compare=null;
@@ -238,7 +238,7 @@ function fresh(){
 function begin(mode,deck=makeDeck(),compare=null){
  fresh();
  S.mode=mode;S.deck=deck;S.compare=compare;S.pressure=drawCard(0,3);S.short=mode!=='full';
- S.extended=!S.short&&deck.length===48;
+ S.extended=!S.short&&deck.length>=48;
  if(S.extended)card('waiting','Company briefing','class13','Find a clue. Argue both sides. Vote, then tap twice.','Take command',waiting,
   classPace?'35–75 seconds per vote · Vote now ends it early':'Class pace off · Turn it on in Pause');
  else if(mode==='full')waiting();
@@ -464,7 +464,7 @@ function fortify(first,second){
  const info=names.map((name,i)=>['ABC'[i]+' · '+name,
    (S.flank?first[i]+' through':first[i]>=4?'Heavy':first[i]>=2?'Medium':'Light')+
     (S.signal?'  /  ~'+second[i]+' through':'')]);
- const advice=(S.signal?'Wave 1 / estimated wave 2':'Wave 1 outlook')+' before gun (+5) and reserves (+3). Where will a wall help?';
+ const advice=(S.signal?'Wave 1 / estimated wave 2':S.deck[48]>=.5?'Wave 1 · Expect a heavier second wave':'Wave 1 · No second report')+' before gun (+5) and reserves (+3).';
  decide('works13','One wall to rebuild','works13',advice,
   names.map((name,i)=>opt('ABC'[i]+' · '+name,'+1 in both waves',()=>{
    S.wall=i;record('Sandbags',name+' reinforced. Stops one more attacker in each wave.');
@@ -776,7 +776,7 @@ function defenseLesson(manual){
 }
 function defense(){
  let first=true,nextWaveCard=12;
- startDefense10({wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
+ startDefense10({heavy:S.extended&&S.deck[48]>=.5,wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
   rand:n=>drawCard(nextWaveCard++,n),sayEffect:play,breach,
   report:({wave,gun,res,extra,through,killed,hurt})=>{
     record('Defense · Wave '+wave,'Gun at '+names[gun]+' · Reserves at '+names[res]+(extra?' · Extra ammunition':'')+'. '+through+' through · '+killed+' killed · '+hurt+' wounded.')
@@ -852,6 +852,11 @@ function resume(){
  paused=false;resetArmed=false;$('screen').hidden=true;prev=performance.now();
  if(view.opening){home();return}
  if(view.title==='Take the trench'){if(!muted)unlock();brief();return}
+ if(view.title==='Company briefing'){
+  const sub=classPace?'35–75 seconds per vote · Vote now ends it early':'Class pace off · Turn it on in Pause';
+  view.buttons[0].sub=sub;choices.children[0].querySelector('small').textContent=sub;
+  choices.children[0].setAttribute('aria-description',sub)
+ }
  if(!muted)unlock();backdrop();audioLabels();mixScene();
  if(!muted&&!pausedMix)speak()
 }
