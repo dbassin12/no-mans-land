@@ -397,21 +397,33 @@ window.startDefense10=function(api){
  let seenBreach=false;
  function resolve(){
   if(!state.thru){tally(false);return}
-  // Every breached wave gets a scene. Only the first incurs the original
-  // close-combat penalty, regardless of the number of routes penetrated.
   const first=!seenBreach;
   seenBreach=true;
-  api.breach(()=>tally(first),{wave:wave+1,first,gaps:state.gaps.slice()})
+  api.breach(choice=>tally(first,choice),{
+    wave:wave+1,first,gaps:state.gaps.slice(),through:state.thru,
+    available:Math.max(0,api.fit-dead-hurt)
+  })
  }
- function tally(close){
+ function tally(close,choice){
+  // One ledger for every path. Artillery has already left the fit count.
+  // A class vote supplies all further losses in a breached wave. Old saves
+  // with no vote keep their original arithmetic and order indices.
+  if(state.tallied)return;
   breaks+=state.thru;
-  // Wave totals include the men already taken off duty in the bombardment.
   const shell=state.shellHits||0,prior=state.shellDead||0;
-  const hits=Math.min(Math.max(0,api.fit-dead-hurt)+shell,2+state.thru+wave+(close?2:0));
-  const killed=Math.min(hits-shell+prior,Math.max(prior,close?3:0,Math.floor((hits+wave)/3)));
+  const remaining=Math.max(0,api.fit-dead-hurt);
+  let hits,killed;
+  if(choice){
+    const r=choice.chosen;
+    hits=shell+Math.min(remaining,r.killed+r.hurt);
+    killed=prior+Math.min(hits-shell,r.killed)
+  }else{
+    hits=Math.min(remaining+shell,2+state.thru+wave+(close?2:0));
+    killed=Math.min(hits-shell+prior,Math.max(prior,close?3:0,Math.floor((hits+wave)/3)))
+  }
   dead+=killed-prior;hurt+=hits-killed-(shell-prior);api.loss(dead+hurt);
   state.through=breaks;state.tallied=true;
-  api.report?.({wave:wave+1,gun:state.gun,res:state.res,extra:state.extra,through:state.thru,killed,hurt:hits-killed});
+  api.report?.({wave:wave+1,gun:state.gun,res:state.res,extra:state.extra,through:state.thru,killed,hurt:hits-killed,choice});
   const held=breaks<limit,done=!held||wave===1;
   const gaps=state.gaps.map((n,i)=>n?letters[i]+' ('+n+')':'').filter(Boolean);
   const reason=gaps.length?'Through '+gaps.join(', ')+'. '+(held?(done?'Both waves fought off.':'Five in total breaks the line.'):'The company must retreat.'):state.shellHits?'No one got through. Shellfire hit '+state.shellHits+' defenders at '+letters[state.struck]+'.':'No one got through. Shellfire still caused casualties.';
@@ -420,9 +432,10 @@ window.startDefense10=function(api){
     api.end({dead,hurt,held,breaks,summary:held?(api.held?'Two waves stopped. The captured trench held.':'Two waves stopped. The original trench held.'):'The counterattack forced a retreat.'})
    }else{wave++;prepare()}
   };
-  api.show('Wave '+(wave+1)+'/2 · '+(held?'Line held':'Line lost'),
+  const results=()=>api.show('Wave '+(wave+1)+'/2 · '+(held?'Line held':'Line lost'),
    [{title:done?'See results':'Next wave',sub:(state.shellHits?'Wave total · ':'')+killed+' killed · '+(hits-killed)+' wounded',tap:next}],
-   (g,t)=>field(g,6.4,state,true,api.blood),reason)
+   (g,t)=>field(g,6.4,state,true,api.blood),reason);
+  if(choice)api.outcome(choice,results);else results()
  }
  prepare()
 }

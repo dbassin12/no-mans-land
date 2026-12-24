@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081623">
 <title>No Man’s Land · Take and Hold</title>
-<link rel="stylesheet" href="preview.css?v=20">
+<link rel="stylesheet" href="preview.css?v=21">
 <main id="stage" aria-label="No Man’s Land. A 1916 classroom simulation.">
  <div id="plates"><img id="intro" alt="A British soldier holds a whistle at dawn" src="intro.webp" class="active">
 <img id="bay" alt="Inside the narrow wooden walls of a trench." data-src="bay.webp">
@@ -94,6 +94,15 @@
  <button id="footHelp" hidden>Trench foot</button>
  <button id="explain" hidden>Defense help</button>
  <section id="tales" aria-label="Six stories by route" hidden></section>
+ <section id="storyNote" hidden aria-live="polite">
+  <b id="storyLabel"></b>
+  <div id="storyLoss" hidden>
+   <span><strong id="storyDead"></strong> killed</span>
+   <div id="storyMarks" aria-hidden="true"></div>
+   <span><strong id="storyHurt"></strong> wounded</span>
+  </div>
+  <span id="storyText"></span>
+ </section>
  <div id="choices"></div>
  <div id="feedback" aria-live="polite" hidden></div>
  <div id="progress" hidden><i></i></div>
@@ -125,7 +134,7 @@
 <script src="defensevoice13.js"></script>
 <script src="mood10.js?v=13"></script>
 <script src="firefight10.js?v=17"></script>
-<script src="defense10.js?v=20"></script>
+<script src="defense10.js?v=21"></script>
 <script src="overview10.js?v=13"></script>
 <script src="sound11.js"></script>
 <script src="melee11.js"></script>
@@ -147,5 +156,7 @@
 <script src="tales20.js"></script>
 <script src="voices200.js"></script>
 <script src="voices201.js"></script>
-<script src="preview.js?v=20"></script>
+<script src="votes21.js?v=21"></script>
+<script src="orders21.js?v=21"></script>
+<script src="preview.js?v=21"></script>
 </html>
