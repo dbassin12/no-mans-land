@@ -847,6 +847,86 @@
    "mood": "low",
    "sub": "Private Henry Doyle. Twenty. A student, from Hammersmith.",
    "style": "army clerk reading a list of the dead, flat, tired"
+  },
+  {
+   "id": "f18",
+   "who": "manC",
+   "text": "The gun's stopped! Move! Move!",
+   "mood": "shout",
+   "sub": "The gun's stopped! Move! Move!",
+   "style": ""
+  },
+  {
+   "id": "f19",
+   "who": "manA",
+   "text": "Now! While he's loading! Go!",
+   "mood": "shout",
+   "sub": "Now! While he's loading! Go!",
+   "style": ""
+  },
+  {
+   "id": "f20",
+   "who": "manB",
+   "text": "He's out! Run! Run!",
+   "mood": "shout",
+   "sub": "He's out! Run! Run!",
+   "style": ""
+  },
+  {
+   "id": "f21",
+   "who": "manD",
+   "text": "Keep down! Keep your heads down!",
+   "mood": "shout",
+   "sub": "Keep down! Keep your heads down!",
+   "style": "terrified"
+  },
+  {
+   "id": "f22",
+   "who": "manA",
+   "text": "I can't see! I can't see!",
+   "mood": "shout",
+   "sub": "I can't see! I can't see!",
+   "style": "wounded in the face, panicking"
+  },
+  {
+   "id": "f23",
+   "who": "manD",
+   "text": "Don't go past me! Please! Don't go past me!",
+   "mood": "shout",
+   "sub": "Don't go past me! Please! Don't go past me!",
+   "style": "wounded, pleading, sobbing"
+  },
+  {
+   "id": "f24",
+   "who": "manC",
+   "text": "Tell my mum. Somebody tell my mum.",
+   "mood": "whisper",
+   "sub": "Tell my mum. Somebody tell my mum.",
+   "style": "dying, slow, barely a voice"
+  },
+  {
+   "id": "f25",
+   "who": "manB",
+   "text": "They've got Harry! Harry's hit!",
+   "mood": "shout",
+   "sub": "They've got Harry! Harry's hit!",
+   "style": "horrified"
+  },
+  {
+   "id": "s22",
+   "who": "manD",
+   "text": "Seven days of them guns. My ears won't stop ringing.",
+   "mood": "low",
+   "sub": "Seven days of them guns. My ears won't stop ringing.",
+   "style": "worn out, dull, talking to nobody"
+  },
+  {
+   "id": "s25",
+   "who": "manA",
+   "text": "You smell that? That's from last year. The French ones. They never got buried.",
+   "mood": "low",
+   "sub": "You smell that? That's from last year. The French ones. They never got buried.",
+   "style": "low, tired, matter of fact, to the man walking past"
   }
  ],
  "men": [

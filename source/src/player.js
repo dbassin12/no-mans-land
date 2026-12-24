@@ -38,7 +38,7 @@ export function update(dt){const p=P;
  p.v=Math.hypot(p.vx,p.vz);sp=p.v;
  p.eye=damp(p.eye,p.want,p.want<p.eye?11:6,dt);
  // strides and footfalls
- const len=p.down?1.0:(p.world=='trench'?.72:(sp>3.4?1.15:1.0)),w=p.down?.55:1;p.ph+=sp/len*Math.PI*dt;const st=Math.floor(p.ph/Math.PI);if(st!=last&&sp>.3){last=st;if(p.onstep)p.onstep(sp);else{const wt=p.world=='trench';S.play(p.down?'crawl':(wt?(p.stepS=='wade'?'wade':(p.stepS=='wood'?'wood':'mud')):'run'),{bus:'self',vol:(p.down?.35:wt?.42:.55)*(.8+r()*.3),var:.10,rate:wt?1:1.05,trench:wt?.3:0});if(!wt&&r()<.5)S.play('gear',{bus:'self',vol:.22,var:.1});if(!wt&&!p.down)X.kick(p.x-p.vx*.1,F.ground(p.x,p.z),p.z+.5,.35)}}
+ const len=p.down?1.0:(p.world=='trench'?.72:(sp>3.4?1.15:1.0)),w=p.down?.55:1;p.ph+=sp/len*Math.PI*dt;const st=Math.floor(p.ph/Math.PI);if(st!=last&&sp>.3){last=st;if(p.onstep)p.onstep(sp);else{const wt=p.world=='trench';S.play(p.down?'crawl':(wt?(p.stepS=='wade'?'wade':(p.stepS=='wood'?'wood':'mud')):'run'),{bus:'self',vol:(p.down?.35:wt?.50:.55)*(.55+r()*.6),var:.12,rate:(wt?1:1.05)*(st%2?.97:1.03),trench:wt?.5:0,delay:r()*.045});if(r()<(wt?.38:.5))S.play('gear',{bus:'self',vol:wt?.15+r()*.12:.22,var:.14,delay:.02+r()*.08,trench:wt?.3:0});if(!wt&&!p.down)X.kick(p.x-p.vx*.1,F.ground(p.x,p.z),p.z+.5,.35)}}
  // the rest is what fear does to a body
  p.shake=Math.max(0,p.shake-dt*(1.1+p.shake*1.6));p.hurtT=Math.max(0,p.hurtT-dt);p.kickP=damp(p.kickP,0,7,dt);
  const T0=G.t,sh=p.shake*p.shake*.045,b=clamp(sp/3.2)*p.bob*(p.down?.35:1),bx=Math.cos(p.ph)*.030*b,by=-Math.abs(Math.sin(p.ph))*.052*b+.02*b,br=Math.sin(T0*1.5)*.006*(1+p.fear*1.6);bh=damp(bh,by+br,30,dt);

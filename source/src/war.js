@@ -24,7 +24,7 @@ export class Gun{constructor(o){Object.assign(this,{x:0,z:F.ZG+1.75,a:0,c:0,w:.1
   if(this.state!='fire')return;this.sound();this.acc+=dt*8.6;while(this.acc>=1){this.acc--;const a=this.a+r.s()*.0055,low=r()<.52;fire(this.x,this.y,this.z,a,low?Math.max(9,this.D+r.r(-13,9)):this.D,low?-.08:r.r(.35,1.25)+r.s()*.35,this)}
   if(r()<dt*17)X.muzzle(this.x+Math.sin(this.a)*.7,this.y+.02,this.z+Math.cos(this.a)*.7,clamp(Math.abs(P.z-this.z)/45,.9,2.6))}
  sound(){if(!this.snd||this.snd.end){const n=S.choose('mg');if(n)this.snd=S.play(n,{pos:[this.x,this.y,this.z],vol:this.main?1.0:.62,ref:26,loop:true,sos:false,rate:this.main?1:r.r(.92,1.06),rev:.8,air:260,off:r()*S.dur(n)*.6,keep:true})}else if((this.sm=(this.sm||0)+1)%6==0)this.snd.move(this.x,this.y,this.z)}
- quiet(){if(this.snd){this.snd.stop(.09);this.snd=null}}}
+ quiet(tail=true){if(this.snd){this.snd.stop(.07);this.snd=null;if(tail)S.play('mgtail',{pos:[this.x,this.y,this.z],vol:this.main?1:.62,ref:26,rev:.8,air:260})}}}
 const hitN=(x,z,ux,uz,ox,oz)=>{const dx=x-ox,dz=z-oz;return [dx*ux+dz*uz,dx*uz-dz*ux]};
 // one bullet, followed over the real ground until it meets earth or a man
 export function fire(gx,gy,gz,a,D,h,gun,o={}){const ux=Math.sin(a),uz=Math.cos(a);const ax=gx+ux*D,az=gz+uz*D,sl=(F.ground(ax,az)+h-gy)/D;let tm=190,best=null,bt=1e9;
@@ -74,11 +74,13 @@ function think(m,dt){if(m.dead||m.still){if(m.still&&!m.dead)m.tick(dt);return}m
  for(const h of F.HOLES){const ex=m.x-h[0],ez=m.z-1.2-h[1];if(Math.abs(ex)<h[2]+.6&&ez<h[2]+1&&ez>-h[2])dx+=(ex>0?1:-1)*.55}if(m.sepT===undefined||G.t>m.sepT){m.sepT=G.t+.3;let sx=0;for(const q of sol){if(q===m||q.dead||Math.abs(q.z-m.z)>1.6)continue;const e=m.x-q.x;if(Math.abs(e)<1.0)sx+=(e>=0?1:-1)*(1-Math.abs(e))}m.sx=sx}dx+=(m.sx||0)*.6;
  if(WR.at(m.x+dx*.3,m.z-.7)){v*=.0;m.wireT=(m.wireT||0)+dt;const k=m.id%3;m.play(k==0?'crouch':k==1?'nerv':'wounded',.3);if(k==2){m.low=true;m.top=.5}m.x+=clamp(gx-m.x,-.8,.8)*dt*.8;m.spd=0;if(m.wireT>r.r(4,30))kill(m,{dx:r.s()*.3,dz:1,f:4,hit:1,snd:true});m.y=F.ground(m.x,m.z);return}
  const l=Math.hypot(dx,dz);dx/=l;dz/=l;const [sx,sz]=F.slope(m.x,m.z);v*=clamp(1-(dx*sx+dz*sz)*.4,.5,1.1);m.play(c[0],.35);m.rate=clamp(v/c[1],.6,1.25);m.spd=v;m.x+=dx*v*dt;m.z+=dz*v*dt;const y=F.ground(m.x,m.z);m.y=damp(m.y,y,16,dt);const ty=Math.atan2(-dx,-dz);m.yaw=damp(m.yaw,ty,5,dt);
+ // the men beside you are heard, not only seen
+ if(dp<11){m.fs=(m.fs||r())+v*dt;const sl=m.mode=='walk'?.78:1.06;if(m.fs>sl){m.fs-=sl;S.play('run',{pos:[m.x,m.y,m.z],vol:.55,ref:1.6,var:.12,rev:0});if(r()<.3)S.play('gear',{pos:[m.x,m.y+1,m.z],vol:.4,ref:1.5,var:.12,rev:0})}}
  if(dp<1.0&&P.world=='open'){const e=(m.x-P.x)||.1;m.x+=Math.sign(e)*(1.0-dp)*dt*4}
  // duck when it gets close
  if(!m.brave&&r()<dt*(W0.duck||.10)*(m.mode=='walk'?.35:1)*(.4+m.nerve)&&G.t>(m.dk||0)){m.dk=G.t+6;if(guns.some(g=>g.on&&g.state=='fire'&&Math.abs(Math.atan2(m.x-g.x,m.z-g.z)-g.a)<.07))goDown(m,r.r(1.5,5.5))}
  if(m.z<F.ZG+2.4){m.arr=true;if(W0.onArrive)W0.onArrive(m);else{m.dead=true;m.st='gone';m.remove()}}}
-export function reset(){for(const g of guns)g.quiet();guns.length=0;for(const s of shells)s.snd&&s.snd.stop();shells.length=0;for(const m of sol){m.remove()}sol.length=0;for(const m of [...K.men])if(m.rag)m.remove();RD.live.length=0;RD.clearRifles();digQ.length=0;Object.assign(W0,{on:false,rifles:0,shellEvery:0,shellNear:0,onPlayer:null,onKill:null,onArrive:null,spawn:null,near:0,duck:.1,deaf:0,smoke:0,killRate:1,count:true})}
+export function reset(){for(const g of guns)g.quiet(false);guns.length=0;for(const s of shells)s.snd&&s.snd.stop();shells.length=0;for(const m of sol){m.remove()}sol.length=0;for(const m of [...K.men])if(m.rag)m.remove();RD.live.length=0;RD.clearRifles();digQ.length=0;Object.assign(W0,{on:false,rifles:0,shellEvery:0,shellNear:0,onPlayer:null,onKill:null,onArrive:null,spawn:null,near:0,duck:.1,deaf:0,smoke:0,killRate:1,count:true})}
 let rfT=0;const V0=new T.Vector3();
 export function update(dt){W0.near=Math.max(0,W0.near-dt*1.6);if(G.lull>0)G.lull-=dt;for(const g of guns)g.update(dt);
  for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.t-=dt;if(s.t<=0){shells.splice(i,1);explode(s.x,s.z,s.k,s.o)}}doDig();
