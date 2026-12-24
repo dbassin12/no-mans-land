@@ -1,9 +1,10 @@
 export default `<h2>About this game</h2>
 <h3>What is true</h3>
-<p>The attack at Gommecourt on 1 July 1916 happened. Men of the 56th (London) Division crossed no man's land that morning, broke into the German trenches, and were cut off there because nobody could bring them more bombs. By that evening they had been driven back. The numbers at the end are the real numbers for one of those battalions, the Rangers (12th London Regiment). The attack was planned as a diversion, to draw German guns away from the main battle.</p>
+<p>The attack at Gommecourt on 1 July 1916 happened. Men of the 56th (London) Division crossed no man's land that morning, broke into the German trenches, and were cut off there by German shellfire, so nobody could bring them more bombs. By that evening they had been driven back. The numbers at the end are the real numbers for one of those battalions, the Rangers (12th London Regiment). The attack was planned as a diversion, to draw German guns away from the main battle.</p>
 <p>The rats, the lice burned out of shirts with a candle, the trench foot, the tea that tasted of petrol and the dead man's hand that soldiers shook as they went by all come from soldiers' own accounts. The letter you see when a man dies follows the wording of the army form that was sent to families.</p>
 <h3>What is made up</h3>
 <p>Sergeant Cole, Bert, Wilf, the lieutenant and the fourteen men you play are invented. So are their words and the exact shape of the trenches. The machine guns are real in how they behave, but the way across is shorter and easier than it was.</p>
+<p>The Rangers moved up to the front trench the night before. We put trench life and the attack into one morning. The wire was cut in some places and whole in others. The Rangers called a private a rifleman and a bayonet a sword. We use the common words.</p>
 <h3>Where it comes from</h3>
 <ul><li>C. H. Dudley Ward, <i>The Fifty-Sixth Division</i> (1921), which the closing words are quoted from</li><li><i>The War History of the 4th Battalion, the London Regiment</i> (1922)</li><li>Imperial War Museums and the Australian War Memorial, on daily life in the trenches</li></ul>
 <h3>Who made the parts</h3>
