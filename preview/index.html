@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081623">
 <title>No Man’s Land · Take and Hold</title>
-<link rel="stylesheet" href="preview.css?v=16">
+<link rel="stylesheet" href="preview.css?v=17">
 <main id="stage" aria-label="No Man’s Land. A 1916 classroom simulation.">
  <div id="plates"><img id="intro" alt="A British soldier holds a whistle at dawn" src="intro.webp" class="active">
 <img id="bay" alt="Inside the narrow wooden walls of a trench." data-src="bay.webp">
@@ -34,6 +34,10 @@
 <img id="craters" alt="" data-src="craters.webp">
 <img id="gap" alt="" data-src="gap.webp">
 <img id="ruins" alt="" data-src="ruins.webp">
+<img id="bombard17" alt="" data-src="bombard17.webp">
+<img id="crater17" alt="" data-src="crater17.webp">
+<img id="gap17" alt="" data-src="gap17.webp">
+<img id="ruin17" alt="" data-src="ruin17.webp">
 <img id="field" alt="" data-src="field.webp">
 <img id="push" alt="" data-src="push.webp">
 <img id="crossfire" alt="" data-src="crossfire.webp">
@@ -62,19 +66,6 @@
  <div id="evidence" hidden></div>
  <div id="debate" hidden><span id="debatePrompt"></span><button id="voteNow">Vote now</button><i id="debateBar"></i></div>
  <button id="explain" hidden>Defense help</button>
- <section id="lesson" aria-label="Defense practice" hidden>
-  <div class="chalk">
-   <table aria-label="Practice counterattack">
-    <thead><tr><th>Route</th><th>Reinforcements</th><th>Blue can stop</th><th>Red attacking</th><th>Get through</th></tr></thead>
-    <tbody id="practiceRows"></tbody>
-   </table>
-   <div id="worked" aria-live="polite"></div>
-  </div>
-  <div id="experiments">
-   <button id="swapUnits">Swap units<small>Switch the gun and reserves</small></button>
-   <button id="tryAmmo">Try extra ammo<small>+1 per route for one wave</small></button>
-  </div>
- </section>
  <div id="choices"></div>
  <div id="feedback" aria-live="polite" hidden></div>
  <div id="progress" hidden><i></i></div>
@@ -105,8 +96,8 @@
 <script src="lines2.js?v=10"></script>
 <script src="defensevoice13.js"></script>
 <script src="mood10.js?v=13"></script>
-<script src="firefight10.js?v=10"></script>
-<script src="defense10.js?v=14"></script>
+<script src="firefight10.js?v=17"></script>
+<script src="defense10.js?v=17"></script>
 <script src="overview10.js?v=13"></script>
 <script src="sound11.js"></script>
 <script src="melee11.js"></script>
@@ -121,5 +112,7 @@
 <script src="addworld15.js"></script>
 <script src="foley15.js"></script>
 <script src="lastmap15.js"></script>
-<script src="preview.js?v=15"></script>
+<script src="camp17.js"></script>
+<script src="reports17.js"></script>
+<script src="preview.js?v=17"></script>
 </html>

@@ -127,39 +127,10 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
 #choices.orders{gap:calc(.59*var(--u))}
 #result:not([hidden]) ~ #screen .panel{background:#071827}
 
-/* Tap-only defense lesson. The three rows stay in map order. */
+/* Optional field practice uses the live map and regular touch controls. */
 #explain{position:absolute;top:.75%;right:19.2%;width:11.55%;height:8.7%;padding:0;font-size:calc(1.75*var(--u));background:#092033;color:var(--blue);border-color:currentColor;min-height:0}
 #stage.opening #explain{left:1.1%;top:1.4%;width:17%;font-size:calc(2.15*var(--u))}
-#stage.lesson #vitals{display:none}
-#lesson{position:absolute;inset:11.8% 7.5% 23%;text-transform:uppercase;text-align:center;display:grid;grid-template-rows:76% 21%;gap:3%}
-.chalk{border:calc(.18*var(--u)) solid var(--gold);border-radius:calc(.65*var(--u));background:#041526f7;box-shadow:0 .6em 3em #0009;overflow:hidden}
-.chalk table{border-spacing:0;width:100%;height:75%;line-height:1.02;table-layout:fixed}
-.chalk thead th{font-size:calc(2.09*var(--u));padding:.37em 0;background:#163147;color:#f6e8ce}
-.chalk tr>:first-child{width:11%}
-.chalk tr>:nth-child(2){width:27%}
-.chalk tr>:nth-child(3){color:var(--blue)}
-.chalk tr>:nth-child(4){color:#ff9985}
-.chalk tr>:last-child{width:22%}
-.chalk tbody tr>*{border-bottom:1px solid #aac9e054;font-size:calc(2.93*var(--u));letter-spacing:.02em}
-.chalk tbody th{color:var(--gold)}
-.chalk tbody td:nth-child(2){font-size:calc(2.15*var(--u));color:#f7e2b1}
-.chalk tbody td:last-child{font-size:calc(2.37*var(--u));color:#b8edb4}
-.chalk tbody .gap td:last-child{background:#582c28;color:#ffd1c8}
-.chalk tbody .gap{background:#301f2766}
-#worked{height:25%;font-size:calc(2.68*var(--u));display:flex;justify-content:center;align-items:center;gap:.36em;background:#102b3e;line-height:1.1}
-#worked .red{color:#ffab96}#worked .blue{color:var(--blue)}#worked strong{color:var(--gold)}
-#experiments{display:flex;gap:1.4%}
-#experiments button{flex:1;font-size:calc(2.36*var(--u));line-height:1.02;min-height:0;padding:0}
-#experiments small{display:block;font:600 calc(1.55*var(--u))/1.2 Arial,sans-serif;text-transform:none;letter-spacing:0;margin-top:.18em;color:var(--gold)}
-#experiments button[aria-pressed=true]{background:#14466a;color:#fff;border-color:#94dfff}
-#stage.lesson #feedback{font-size:calc(2.04*var(--u));bottom:14.95%}
-#stage.lesson #choices{left:7.5%;right:7.5%}
-@keyframes swapRow{from{transform:translateY(var(--dy));opacity:.2}to{transform:none;opacity:1}}
-@keyframes revealCount{from{opacity:.25;transform:scale(.94)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:no-preference){
- .chalk td span{display:inline-block;animation:swapRow .42s ease-out both}
- #worked strong{animation:revealCount .45s ease-out both}
-}
+@keyframes revealCount{from{opacity:.25;transform:scale(.94)}to{opacity:1}}
 #plates #watch13{top:7%;height:93%}
 .pauseActions{display:flex;gap:.5em}
 .pauseActions #pace{font-size:.92em;color:var(--blue)}

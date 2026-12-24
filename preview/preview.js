@@ -3,6 +3,8 @@
 const $=id=>document.getElementById(id),ctx=$('effects').getContext('2d'),plates=Array.from($('plates').children),choices=$('choices'), pins=$('pins'),message=$('feedback'),bar=$('progress'),report=$('result');
 let mixer,serial=0,sounding=new Map(),buffers={},muted=false,paused=false,blood=true;
 let S,view={},time=0,prev=0,lastFrame=0,panel=0,selected=-1,plate='',ready=false;
+const reduceMotion=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+const terrain=['crater17','gap17','ruin17'];
 let classPace=true,lastVoteSave=0;
 try{classPace=localStorage.getItem('nml.classPace')!=='off'}catch{}
 const vote=window.classVote13({$,canTap:()=>ready&&!paused,toggle:()=>{
@@ -25,7 +27,7 @@ function mixScene(hard=false){
  if(restoring||!mixer)return;
  const active=!muted&&!view.opening;
  const art=view.art;
- const battle=['orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
+ const battle=[...terrain,'bombard17','orders','craters','gap','ruins','map','field','side','grapple','bay','germanfire','crossfire','push','german','advance','volley','defend','breach','scarf','last'].includes(art);
  const combat=battle&&view.title!=='Rescue underway'&&view.title!=='After dark';
  const fx=art==='rats'?'rats':['boots','flood','works13','mail13','dusk13'].includes(art)?'rain':
   ['night','wire13','watch13'].includes(art)?'night15':
@@ -84,6 +86,14 @@ function sceneSound(o){
  if(o.confirm&&cue[o.art])play(cue[o.art],.46);
  else if(o.art==='pigeon13'&&!o.confirm&&o.title==='Release pigeon')play('pigeon15',.58);
  else if(o.art==='pigeon13'&&!o.confirm)play('flooded15',.45)
+ else if(o.reaction){
+  const {key,i}=o.reaction;
+  const sound={mail13:'mail15',sick13:'mail15',works13:'shovel15',kit13:'kit15',
+   relief13:'move',signal:i?'move':'lock',wire13:i?'mail15':'move',vote13:'move',
+   supply:'kit15',proof13:'mail15',photo13:'mail15',ration13:'move',dusk13:'flooded15',
+   boots:i===0?'shovel15':'kit15',flood:i===0?'shovel15':'kit15'}[key];
+  if(sound)play(sound,.28)
+ }
 }
 function soldierCount(n){
  const v=String(Math.round(n));if($('nFit').textContent!==v)$('nFit').textContent=v
@@ -156,10 +166,10 @@ function prefetch(art){
   boots:['night','gas','signal','relief13'],flood:['night','gas','signal','relief13'],night:['waiting','watch13'],signal:['waiting','watch13'],gas:['waiting','supply','watch13'],
   watch13:['wire13'],wire13:['kit13'],kit13:['orders','craters'],dusk13:['pigeon13','gas'],pigeon13:['supply','gas'],works13:['advance','volley','defend'],
   orders:['craters','gap','ruins'],craters:['field','push'],gap:['field','germanfire'],ruins:['field','push'],
-  side:['field','push','crossfire'],field:['push','crossfire','grapple','bay','fallback'],push:['fallback','grapple','bay'],
+  side:[terrain[S.route],'field','push','crossfire'],field:['push','crossfire','grapple','bay','fallback'],push:['fallback','grapple','bay'],
   grapple:['taken','bay'],bay:['taken'],taken:['rescue'],fallback:['rescue'],rescue:['aidpost'],aidpost:['gas','supply','dusk13'],
-  supply:['german','advance'],german:['advance','volley','defend','works13'],advance:['defend','volley'],defend:['loss','quiet','breach','scarf','last','works13'],
-  loss:['quiet'],map:['quiet','loss','aidpost','field','side','germanfire']
+  bombard17:['map','mapfx','advance','volley'],supply:['bombard17','defend','german','advance'],german:['advance','volley','defend','works13'],advance:['defend','volley'],defend:['loss','quiet','breach','scarf','last','works13'],
+  loss:['quiet'],map:[terrain[S.route],'quiet','loss','aidpost','field','side','germanfire']
  };
  for(const key of next[art]||[]){
   const el=$(key);
@@ -170,9 +180,7 @@ function show(o){
  quiet();view=o;panel++;time=0;prev=performance.now();lastFrame=0;
  choices.replaceChildren();pins.replaceChildren();report.hidden=true;
  $('stage').classList.toggle('opening',!!o.opening);
- $('stage').classList.toggle('lesson',!!o.lesson);
  $('explain').hidden=!(o.opening||o.defenseHelp);
- $('lesson').hidden=!o.lesson;
  $('evidence').hidden=!o.evidence;
  if(o.evidence)$('evidence').innerHTML=o.evidence.map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
  $('stage').classList.toggle('boardMap',o.art==='map'||o.art==='side');
@@ -190,7 +198,13 @@ function show(o){
 }
 const opt=(title,sub,tap,detail)=>({title,sub,tap,detail});
 function card(art,title,voice,hint,label,fn,sub=''){
- show({art,title,voice,hint,buttons:[{title:label,sub,tap:fn,gold:true}]})
+ // Save the order before chooseButtons resets selection for the next panel.
+ const key=view.voice,i=selected;
+ const fnFor=['waiting','rats','clean','boots','flood','mail13','ration13','sick13','baths13','relief13'].includes(key)?window.camp17:
+  ['watch13','wire13','kit13','photo13','gas','signal','night','vote13','pigeon13','flank13','works13','supply','dusk13','proof13'].includes(key)?window.reports17:null;
+ const reaction=view.confirm&&i>=0&&fnFor?{draw:fnFor,key,i,choice:view.buttons[i].title,title:view.title,clues:view.evidence,route:S.route,
+   bad:key==='ration13'?i>0&&!!drawCard(26):S.sick>view.roster,fog:key==='watch13'&&i===0&&!!drawCard(30)}:null;
+ show({art,title,voice,hint,reaction,buttons:[{title:label,sub,tap:fn,gold:true}]})
 }
 function film(art,title,hint,duration,next,draw,cues=[],extra={}){
  show({art,title,hint,duration,next,draw,cues,...extra})
@@ -203,6 +217,9 @@ function render(){
  if(v.draw)v.draw(ctx,time);
  else if(v.art==='map'||v.art==='side')impact(ctx,v.art==='map'?'map':'await',time,S.route,0,blood);
  else mood10(ctx,v.mood||v.art,time);
+ if(v.reaction){
+  const r=v.reaction;ctx.save();r.draw(ctx,reduceMotion?4.5:time,r.key,r.i,{...r,blood});ctx.restore()
+ }
  if(frame===panel&&v.next&&time>=v.duration)v.next()
 }
 function loop(ms){
@@ -233,7 +250,7 @@ function checkpoint(){
  if(!S.mode||S.ended||restoring)return;
  try{
   if(S.orders.length>180){clearSave();return}
-  sessionStorage.setItem(saveKey,JSON.stringify({mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,voteElapsed:view.timer?vote.elapsed():0}))
+  sessionStorage.setItem(saveKey,JSON.stringify({layout:17,classic:!!S.classic,mode:S.mode,deck:S.deck,orders:S.orders,compare:S.compare,voteElapsed:view.timer?vote.elapsed():0}))
  }catch{}
 }
 function clearSave(){try{sessionStorage.removeItem(saveKey)}catch{}}
@@ -252,8 +269,8 @@ function getSave(){
 function fresh(){
  S={dead:0,hurt:0,sick:0,distance:0,shell:1,route:0,round:0,settled:false,captured:false,ammo:false,food:0,delay:0,pressure:0,log:[],short:false,orders:[],defLoss:0}
 }
-function begin(mode,deck=makeDeck(),compare=null){
- fresh();
+function begin(mode,deck=makeDeck(),compare=null,classic=false){
+ fresh();S.classic=classic;
  S.mode=mode;S.deck=deck;S.compare=compare;S.pressure=drawCard(0,3);S.short=mode!=='full';
  S.extended=!S.short&&deck.length>=48;
  if(S.extended)card('waiting','Company briefing','class13','Find a clue. Argue both sides. Vote, then tap twice.','Take command',waiting,
@@ -270,18 +287,23 @@ function restore(a){
  // Reapply only index choices against built-in actions, never text from storage.
  restoring=true;
  try{
-  begin(a.mode,a.deck,a.compare);
-  let n=0;
+  begin(a.mode,a.deck,a.compare,a.layout!==17||!!a.classic);
+  const orders=a.orders.slice();let n=0,legacy=a.layout!==17;
   for(let guard=0;guard<320;guard++){
    if(!report.hidden)throw Error('Already finished');
    if(view.next){view.next();continue}
    if(!view.buttons?.length&&view.draw){view.draw(ctx,6.6);continue}
-   if(n===a.orders.length){
-    S.orders=a.orders.slice();restoring=false;prev=performance.now();time=0;
+   // Retire the former mandatory Deploy tap when resuming an older mission.
+   if(legacy&&view.defenseHelp){
+    legacy=false;
+    if(n<orders.length){if(orders[n]!==0)throw Error('Invalid deployment');orders.splice(n,1)}
+   }
+   if(n===orders.length){
+    S.orders=orders;restoring=false;prev=performance.now();time=0;
     view.voteElapsed=Number.isFinite(a.voteElapsed)?Math.max(0,Math.min(view.timer||0,a.voteElapsed)):0;
     vote.start(view);lastVoteSave=vote.elapsed();ctx.clearRect(0,0,1672,941);backdrop();prefetch(view.art);mixScene();speak();return
    }
-   view.buttons[a.orders[n++]].tap()
+   selected=orders[n++];view.buttons[selected].tap()
   }
  }catch{}
  restoring=false;clearSave();home();notice('Saved turn unavailable. Start a new mission.')
@@ -304,7 +326,7 @@ function decide(art,title,voice,hint,buttons,opt={}){
   pigeon13:40,wire13:45,kit13:65,map:70,fight:65,push:40,corner:45,rescue:65,dusk13:65,
   supply:75,flank13:45,works13:75,proof13:50};
  const timer=S.extended?(seconds[voice]||seconds[art]||55):0;
- show({art,title,voice,hint,buttons,confirm:true,timer,...opt})
+ show({art,title,voice,hint,buttons,confirm:true,timer,roster:S.sick,...opt})
 }
 function record(title,why){S.log.push([title,why])}
 function life(art,title,voice,hint,options,next,extra={}){
@@ -466,14 +488,15 @@ function messagePost(){
  ],problems)
 }
 function readFlank(){
- const {first,second}=defenseIntel13(S.deck,countFit());
- const heavy=first.indexOf(Math.max(...first)),light=first.indexOf(Math.min(...first));
+ const {first,second,attackers}=defenseIntel13(S.deck,countFit(),S.classic);
+ const strength=S.classic?first:attackers;
+ const heavy=strength.indexOf(Math.max(...strength)),light=strength.indexOf(Math.min(...strength));
  const lead=['A · Craters','B · Wire gap','C · Ruins'];
  const signs=['Boots fill several craters','Three wide gaps cut at once','Dozens of fresh boot tracks'];
  const clues=lead.map((label,i)=>[label,i===heavy?signs[i]:i===light?'No fresh movement':'A pair of scouts']);
  life('defend','Where is the main force?','flank13','Which approach shows signs of a large group?',lead.map((route,i)=>[route,'Watch this approach','Ask observers to count the troops there.',()=>{
    S.flank=i===heavy;
-   return S.flank?'Observers verified the main attack at '+lead[heavy]+'. You get a count for wave 1.':'A patrol drew your attention. The main force is at '+lead[heavy]+'.'
+   return S.flank?'Observers verified the main attack at '+lead[i]+'. You get a count for wave 1.':'A patrol drew your attention. The main force is at '+lead[heavy]+'.'
   }]),()=>fortify(first,second),{evidence:clues,prompts:['Scouts or a whole company?','Which sign is hardest to fake?']})
 }
 function fortify(first,second){
@@ -485,7 +508,7 @@ function fortify(first,second){
  decide('works13','One wall to rebuild','works13',advice,
   names.map((name,i)=>opt('ABC'[i]+' · '+name,'+1 in both waves',()=>{
    S.wall=i;record('Sandbags',name+' reinforced. Stops one more attacker in each wave.');
-   card('works13','Sandbags at '+name,'approach13',S.captured?'You had to turn the defenses around to face the counterattack.':'Shells tore up the parapet. Sandbags restore some cover.','Watch the advance',enemy,'+1 defense at '+name+' in both waves')
+   card('works13','Sandbags at '+name,'approach13',S.captured?'You had to turn the defenses around to face the counterattack.':'Shells tore up the parapet. Sandbags restore some cover.',S.classic?'Deploy':'Take cover',enemy,'+1 defense at '+name+' in both waves')
   },'Keep the extra cover here throughout the battle.')),{evidence:info})
 }
 function dispatch(){
@@ -623,18 +646,25 @@ function charge(a){
  const title=['Take cover','Artillery support','Push on'][a];
  const cause=[['Wire blocks the far edge of the crater.','Shells cut some wire. A second belt remains.','Men are pinned against the wire.'],['The gun still covers the opening.','Shells forced the gun crew down.','The first men passed the gun under fire.'],['The walls sheltered men from the gun.','The gun fell silent. Rubble still blocks the way.','The advance bogged down among broken bricks.']][i][a];
  S.cause=cause;S.action=title;
- film('side',title,cause,3.1,()=>exchange(meters,hits), (c,t)=>impact(c,'order',t,i,a,blood),a===1?[[.21,'maxim',.26],[.48,'incoming',.25],[1.23,'boom',.52],[1.77,'burst',.38]]:[[.2,'maxim',.4],[1.97,'volley',.38]],{meters:true})
+ exchange(meters,hits)
 }
-function exchange(meters,hits){
+function exchange(meters,hits,withdraw=false){
  const fit=countFit(),start=S.distance;
- film('field','The crossing','The advance continues under fire.',6.5,()=>{
+ const action=withdraw?'withdraw':S.round===1?['cover','shell','push'][S.first]:S.action==='Use barrage'?'barrage':S.round===3?'dash':'bound';
+ const plan=crossingPlan17(action,S.route,S.round,start,meters,hits,S.deck[19]);
+ film(terrain[S.route],plan.title,plan.hint,plan.duration,()=>{
+  if(withdraw){settle(false);return}
   const killed=casualties(hits);S.distance=meters;S.furthest=meters;
   record('Push '+S.round+' · '+S.action,meters+' m reached · '+killed+' killed · '+(hits-killed)+' wounded. '+S.cause);
-  if(meters>=180)corner();else if(blood&&S.round===1)flashScene('crossfire','Pinned down',S.cause,pressOn);else pressOn()
+  if(meters>=180)corner();else pressOn()
  },(c,t)=>{
-  firefight10(c,t,blood);
-  const p=Math.min(1,t/6.4);moveMeter(start+(meters-start)*p);soldierCount(fit-hits*Math.max(0,(p-.35)/.65))
- },[[.36,'volley',.3],[1.3,'maxim',.32],[2.57,'volley',.24],[2.84,'maxim',.35],[3.15,'lock',.36],[4.64,'maxim',.35],[5.13,'boom',.45],[5.82,'volley',.28]],{meters:true})
+  const frame=firefight10(c,Math.min(t,plan.duration),blood,plan);
+  if(t>plan.duration-1.75&&!plan.closed){
+   plan.closed=true;
+   view.hint=choices.textContent=withdraw?'The company falls back to its own trench.':S.cause
+  }
+  moveMeter(start+(meters-start)*frame.distance);soldierCount(fit-hits*frame.loss)
+ },plan.cues,{meters:true})
 }
 function pressOn(){
  let left=180-S.distance;
@@ -645,8 +675,8 @@ function pressOn(){
   exchange(distance,8+S.pressure+drawCard(4+S.round,4))
  };
  const arr=[opt('Keep pushing','Advance under fire',next,'Cross more ground at a cost.')];
- if(S.shell)arr.push(opt('Use barrage','Cover the final push',()=>{S.round++;S.shell=0;S.action='Use barrage';S.cause='The last shells covered the crossing.';film('side','Last barrage','The infantry follows the shells.',3.5,()=>exchange(180,S.accurate?3:6),(c,t)=>impact(c,'order',t,S.route,1,blood),[[.45,'incoming',.32],[1.23,'boom',.48],[1.77,'burst',.37]],{meters:true})},'Use your last shells to reach the trench.'));
- arr.push(opt('Withdraw','End attack · give up ground',()=>settle(false),'Return to your original trench.'));
+ if(S.shell)arr.push(opt('Use barrage','Cover the final push',()=>{S.round++;S.shell=0;S.action='Use barrage';S.cause='The last shells covered the crossing.';exchange(180,S.accurate?3:6)},'Use your last shells to reach the trench.'));
+ arr.push(opt('Withdraw','End attack · give up ground',()=>exchange(0,0,true),'Return to your original trench.'));
  decide('push',left+' m to go','push',S.cause,arr,{meters:true})
 }
 function corner(){
@@ -708,16 +738,38 @@ function rescue(){
  ])
 }
 function evacuate(now){
+ const screen=now&&!!S.shell;
  const hit=now?(S.shell?1:3):0,die=now?0:Math.max(0,Math.ceil(S.hurt/6)-(S.dressings?2:0));
  if(now&&S.shell)S.shell=0;
  S.hurt+=hit-die;S.dead+=die;S.medical=now?(hit===1?'One rescuer was wounded on the crossing.':hit+' rescuers were wounded on the crossing.'):die+' died of wounds before help arrived.';
  record(now?'Rescue now':'Wait for dark',S.medical);
- film('map',now?'Rescue underway':'After dark',now?'The stretcher party carries a wounded man back.':'The wounded waited hours for help.',5.5,()=>{
+ film('map',now?'Rescue underway':'After dark',now?(screen?'The last shells screen the stretcher party.':'The bearers cross in daylight under fire.'):'A flare lights the field. The bearers freeze, then move again.',5.5,()=>{
   card('aidpost','At the aid post','field',S.medical,S.extended?'Move the wounded':'Return to the line',S.extended?detour:problems,S.hurt+' wounded survivors')
  },(c,t)=>{
-  impact(c,'map',t,S.route,0,blood);carry(c,t,S.route,blood);
-  if(!now){c.fillStyle='#04133a85';c.fillRect(0,88,1672,725)}
- },[[0,'move',.38],[2.55,'move',.32]])
+  impact(c,'map',t,S.route,0,blood);
+  // The dark crossing is interrupted by a star shell. The party freezes
+  // in the light, then moves again. Daylight shell cover uses the last barrage.
+  const r=S.route,y=[213,419,636][r];
+  if(screen){
+   shellBurst17(c,1198,y,t-.92,.89,1);shellBurst17(c,1374,y-35,t-1.73,1.1,5)
+  }
+  const walk=now?t:Math.max(0,t-Math.min(.91,Math.max(0,t-1.62)))*1.21;
+  carry(c,walk,r,blood);
+  if(!now){
+   const light=Math.max(0,1-Math.abs(t-2.04)/.77);
+   c.save();c.beginPath();c.rect(0,88,1672,724);c.clip();
+   c.fillStyle='#04133a91';c.fillRect(0,88,1672,725);
+   if(light>0){
+    const x=911+46*(t-2),Y=132+(t-1.27)*60;
+    const star=c.createRadialGradient(x,Y,0,x,Y,725);
+    star.addColorStop(0,'#fffde6');star.addColorStop(.06,'#ffeca6cf');star.addColorStop(1,'#fff4c600');
+    c.globalAlpha=light;c.fillStyle=star;c.fillRect(0,88,1672,725);
+    c.strokeStyle='#fffde3';c.lineWidth=3;
+    for(let j=0;j<12;j++){c.beginPath();c.moveTo(x,Y);c.lineTo(x+Math.sin(j*3.71)*49,Y+Math.cos(j*3.71)*53);c.stroke()}
+   }
+   c.restore()
+  }
+ },screen?[[0,'move',.29],[.2,'incoming',.2],[.92,'boom',.29],[1.73,'burst',.31],[2.55,'move',.29]]:[[0,'move',now?.38:.23],[2.55,'move',now?.32:.21]])
 }
 function problems(){
  if(!S.short&&S.event!=='gas'&&drawCard(10)){
@@ -729,7 +781,7 @@ function problems(){
 }
 function supplies(){
  const blocked=!!drawCard(11);S.delivery=Math.min(S.hurt,(blocked?3:2)-Number(!!S.dressings));
- decide('supply','Supply cart stuck','supply',(blocked?'A shell crater stops the cart.':'A broken axle stops the cart.')+(S.dressings?' Dressings helped. ':' One load. ')+S.delivery+' badly wounded.',[
+ decide('supply','Supply cart stuck','supply',(blocked?'A shell crater stops the cart.':'A broken axle stops the cart.')+(S.dressings?' Dressings helped. ':' One load. ')+S.delivery+' badly wounded.'+(S.extended&&S.deck[48]>=.5?' Scouts expect a heavy second wave.':''),[
   opt('Ammunition','+1 per route for one wave',()=>deliver(true),S.delivery+' wounded will die without more bandages.'),
   opt('Bandages','Treat severe wounds',()=>deliver(false),'Medical supplies help more wounded survive.')
  ])
@@ -739,22 +791,50 @@ function deliver(ammo){
  if(ammo){S.hurt-=S.delivery;S.dead+=S.delivery}
  const outcome=ammo?'Extra ammunition arrived. '+S.delivery+' died of wounds.':'The wounded got dressings. No extra ammunition arrived.';
  record(ammo?'Ammunition':'Bandages',outcome);
- card('german','German counterattack',S.captured?'retake':null,outcome,S.extended?'Read the scout report':'Watch the advance',S.extended?readFlank:enemy,S.captured?'Hold the captured trench':'Hold your original trench')
+ card('defend','Counterattack expected',S.captured?'retake':null,outcome,S.extended?'Read the scout report':S.classic?'Deploy':'Take cover',S.extended?readFlank:enemy,S.captured?'Hold the captured trench':'Hold your original trench')
 }
-function enemy(){
- film('advance','The German advance','Red attacks from the right. Blue defends the left.',3.6,()=>{
-  if(blood)flashScene('volley','Return fire','The defenders open fire from behind the parapet.',deployment);
-  else deployment()
- },null,[[.05,'move',.55],[1.25,'burst',.43],[2.6,'boom',.4]])
+function enemy(){defense()}
+function infantry(wave,next){
+ if(wave){next();return}
+ film('advance','The German advance',S.classic?'Red attacks from the right.':'The guns lift. Red attacks from the right.',2.85,()=>{
+  if(blood)flashScene('volley','Return fire','The defenders open fire from behind the parapet.',next);
+  else next()
+ },null,[[.05,'move',.45],[1.25,'burst',.38],[2.22,'volley',.21]])
 }
-function deployment(){defenseLesson(false)}
+function bombard(wave,lane,loss,killed,next){
+ const fit=countFit()-S.defLoss,letter='ABC'[lane],route=names[lane],dur=wave?4.48:5.8;
+ const spots=[[235,267,.98],[761,260,.7],[1223,313,1.43]];
+ const times=wave?[.74,1.66,2.64]:[.94,2.17,3.41];
+ const cues=[];
+ for(const [j,b] of times.entries())cues.push([b-.69,'incoming',.24],[b,j===1?'burst':'boom',j===2?.56:.44]);
+ const hint='Route '+letter+' · '+route+' loses 1 defense · '+killed+' killed · '+(loss-killed)+' wounded';
+ const warning='Take cover! The Germans are shelling your trench.';
+ let revealed=false;
+ film('bombard17','German artillery · '+(wave+1)+'/2',warning,dur,()=>{
+  record('Artillery · Wave '+(wave+1),hint+'. Included in the wave total.');
+  next()
+ },(g,t)=>{
+  const hits=times.filter(b=>t>=b).length;
+  soldierCount(fit-Math.floor(loss*hits/3));
+  if(!revealed&&hits===3){revealed=true;view.hint=hint;choices.textContent=hint}
+  if(reduceMotion)return;
+  for(let j=0;j<3;j++){
+   const [x,y,z]=spots[(lane+j+1)%3],age=t-times[j];
+   shellBurst17(g,x,y,age,z*1.35,j+lane);
+   if(age>=0&&age<.32){
+    g.fillStyle='rgba(255,205,125,'+(.16*(1-age/.32)**2)+')';
+    g.fillRect(0,0,1672,810)
+   }
+  }
+ },cues.sort((a,b)=>a[0]-b[0]))
+}
 $('explain').onclick=()=>{
  if(paused||!ready||$('explain').hidden)return;
  if(!muted)unlock();
- defenseLesson(true)
+ defenseLesson()
 };
-function defenseLesson(manual){
- // Only the Deploy button belongs to the mission. Experiments use their own
+function defenseLesson(){
+ // Optional practice uses its own
  // positions and never consume supplies, draw incidents or write a checkpoint.
  const before=view,previousTime=time,picked=selected;
  const back=()=>{
@@ -762,41 +842,30 @@ function defenseLesson(manual){
   show({...before,silent:true});time=previousTime;
   if(before.confirm&&picked>=0)choices.children[picked].onclick()
  };
- const exit=manual?{title:before.opening?'Back to menu':'Back to orders',sub:'Practice leaves your mission unchanged',gold:true,tap:back}:
- {title:'Deploy',sub:'Start wave 1 planning · '+(S.ammo?'Extra ammo available':'No extra ammo'),gold:true,tap:defense};
  let swapped=false,ammo=false;
- const swap=$('swapUnits'),supply=$('tryAmmo'),foes=[4,8,8];
- function paint(action){
-  const {stops,gaps,thru}=window.defenseForecast([4,3,4],foes,swapped?1:2,swapped?2:1,ammo);
-  const i=swapped?2:1;
-  $('practiceRows').innerHTML=foes.map((n,j)=>{
-   const unit=!j?'Rifles only':j===i?'Reserves +3':'Machine gun +5';
-   const move=j&&action==='swap'?'<span style="--dy:'+(j===1?'':'-')+'150%">'+unit+'</span>':unit;
-   const result=gaps[j]?gaps[j]+' through':'All stopped';
-   return '<tr class="'+(gaps[j]?'gap':'')+'"><th scope="row">'+'ABC'[j]+'</th><td>'+move+'</td><td>'+stops[j]+'</td><td>'+n+'</td><td>'+result+'</td></tr>'
-  }).join('');
-  $('worked').innerHTML=thru?'Route '+'ABC'[i]+' &nbsp; <span class="red">8 attack</span> − <span class="blue">'+stops[i]+' stopped</span> = <strong>'+thru+' through</strong>':
-   '<strong>0 through</strong> · Extra ammo protects all three routes this wave';
-  swap.setAttribute('aria-pressed',String(swapped));supply.setAttribute('aria-pressed',String(ammo));
-  swap.innerHTML=(swapped?'Swap back':'Swap units')+'<small>Switch the gun and reserves</small>';
-  supply.innerHTML=(ammo?'Undo extra ammo':'Try extra ammo')+'<small>'+(ammo?'Remove the bonus from all routes':'+1 per route for one wave')+'</small>';
-  if(action){
-   quiet();play('lock',.18);view.voice=swapped?(ammo?'both13':'swap13'):(ammo?'ammo13':'howLine');
-   audioLabels();speak()
-  }
+ function practice(){
+  const lane=swapped?2:1;
+  const {stops,thru}=window.defenseForecast([4,3,4],[4,8,8],swapped?1:2,lane,ammo);
+  const hint=thru?'Route '+'ABC'[lane]+' · 8 attack · '+stops[lane]+' stopped · '+thru+' through':'0 through · The extra ammunition covers all three routes.';
+  const voice=swapped?(ammo?'both13':'swap13'):(ammo?'ammo13':'howLine');
+  show({art:'map',practiceOnly:true,title:'Practice · Hold the line',voice,hint,
+   draw:(g,t)=>window.practice17(g,reduceMotion?6.4:Math.min(t,6.4),swapped,ammo,blood),
+   cues:reduceMotion?[]:[[.07,'move',.16],[1.28,'maxim',.17],[3.32,'volley',.15]],
+   buttons:[
+    opt(swapped?'Swap back':'Swap units','Switch gun and reserves',()=>{swapped=!swapped;practice()}),
+    opt(ammo?'Undo extra ammo':'Try extra ammo',ammo?'Remove the bonus':'+1 per route for one wave',()=>{ammo=!ammo;practice()}),
+    {title:before.opening?'Back to menu':'Back to orders',sub:'Leave practice',gold:true,tap:back}
+   ]})
  }
- swap.onclick=()=>{if(!paused&&view.lesson){swapped=!swapped;paint('swap')}};
- supply.onclick=()=>{if(!paused&&view.lesson){ammo=!ammo;paint('ammo')}};
- show({art:'defend',lesson:true,practiceOnly:manual,title:'Practice · Hold the line',voice:'howLine',
-  hint:'If 5 attackers get through across both waves, you retreat.',buttons:[exit]});
- paint()
+ practice()
 }
 function defense(){
  let first=true,nextWaveCard=12;
  startDefense10({heavy:S.extended&&S.deck[48]>=.5,wall:S.wall,fit:countFit(),held:S.captured,ammo:S.ammo,get blood(){return blood},
   rand:n=>drawCard(nextWaveCard++,n),sayEffect:play,breach,
+  target:wave=>drawCard(20+wave,3),bombard:S.classic?null:bombard,advance:infantry,
   report:({wave,gun,res,extra,through,killed,hurt})=>{
-    record('Defense · Wave '+wave,'Gun at '+names[gun]+' · Reserves at '+names[res]+(extra?' · Extra ammunition':'')+'. '+through+' through · '+killed+' killed · '+hurt+' wounded.')
+    record('Defense · Wave '+wave,'Gun at '+names[gun]+' · Reserves at '+names[res]+(extra?' · Extra ammunition':'')+'. '+through+' through · Wave total '+killed+' killed · '+hurt+' wounded.')
   },loss:n=>{S.defLoss=n},show:(title,buttons,draw,hint,voice,autoSpeak)=>{
    const lanes=buttons[0]?.title?.startsWith('A ·');
    show({title,buttons,draw,hint,art:'map',lanes,confirm:!!lanes,voice,
@@ -833,7 +902,7 @@ function score(){
  const row=report.querySelector('.row');
  addButton(row,'Review orders',()=>diary(0));
  addButton(row,'Replay zoom',zoom);
- addButton(row,'Try same mission',()=>begin(S.mode,S.deck,[S.held?180:0,S.dead,S.hurt]),'gold');
+ addButton(row,'Try same mission',()=>begin(S.mode,S.deck,[S.held?180:0,S.dead,S.hurt],S.classic),'gold');
  addButton(row,'New mission',home)
 }
 function diary(i){
@@ -905,7 +974,7 @@ $('ambient').onclick=()=>{
  resetArmed=false;settings()
 };
 $('reset').onclick=()=>{
- if(!resetArmed&&S.mode&&!S.ended){resetArmed=true;settings();return}
+ if(!resetArmed&&((S.mode&&!S.ended)||getSave())){resetArmed=true;settings();return}
  clearSave();paused=false;resetArmed=false;$('screen').hidden=true;soundscape.set(mixer,null,null,true);home()
 };
 $('full').onclick=async()=>{

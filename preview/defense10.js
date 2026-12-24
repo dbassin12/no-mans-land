@@ -11,7 +11,14 @@ window.defenseForecast=function(base,enemy,gun,res,extra){
  return {stops,gaps,thru:gaps.reduce((a,b)=>a+b,0)}
 };
 const shuffle=(a,rand)=>{for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-function drawWave(wave,rand,heavy=false){
+function drawWave(wave,rand,heavy=false,classic=true,short=false){
+ // A health-focused class must still have a path to victory. These pools
+ // account for the lost rifle group and for short games having no wall.
+ if(wave&&!classic){
+  const patterns=short?[[5,3,1],[8,1,0],[4,2,2],[6,3,0]]:
+    heavy?[[6,4,1],[5,5,1],[4,3,3],[9,1,1]]:[[5,4,1],[7,2,1],[4,4,1],[6,3,1]];
+  return shuffle(patterns[rand(patterns.length)].slice(),rand)
+ }
  if(wave&&heavy){
   const reinforced=[[7,5,0],[5,6,1],[5,4,3],[9,3,0]];
   return shuffle(reinforced[rand(4)].slice(),rand)
@@ -22,16 +29,17 @@ function drawWave(wave,rand,heavy=false){
 function depleted(gaps,fit){
  return fit<95&&gaps.reduce((sum,n)=>sum+Math.max(0,n-3),0)<3?gaps.indexOf(Math.max(...gaps)):-1
 }
-window.defenseIntel13=(deck,fit)=>{
+window.defenseIntel13=(deck,fit,classic=false)=>{
 
- let at=12;
+ let at=12,attackers;
  const rand=n=>Math.floor(deck[at++]*n);
  const forecast=wave=>{
-  const gap=drawWave(wave,rand,deck[48]>=.5),i=depleted(gap,fit);
+  const gap=drawWave(wave,rand,deck[48]>=.5,classic),i=classic?depleted(gap,fit):Math.floor(deck[20+wave]*3);
+  if(!wave)attackers=gap.map((n,j)=>n+[4,3,4][j]);
   if(i>=0)gap[i]++;
   return gap
  };
- return {first:forecast(0),second:forecast(1)}
+ return {first:forecast(0),second:forecast(1),attackers}
 };
 const ink='#191917',gold='#ffcc59',blue='#66d1ff',red='#ff6c53';
 function field(g,t,state,running,blood){
@@ -75,29 +83,148 @@ function field(g,t,state,running,blood){
   }
  }
  function man(x,y,seed,f,when,fall){
-  const a=when>0?ease(when/.44):0,step=2*Math.PI*(f*2.55+seed*.127),wave=Math.sin(step);
-  g.save();g.translate(x,y);g.scale(.91,.91);
-  disc(1,2,28,'#160e0b70',false,6);
-  if(a&&blood){disc(2,1,22*a,'#751518c9',false,8*a);if(when<.4)for(let h=0;h<6;h++)disc(when*(87+13*h),-55+(h*16-65)*when+180*when*when,2+h%3,'#a7161b')}
-  const hip=(1-a)*(32+2.1*Math.cos(2*step))+a*8;
-  g.translate(0,-hip);g.rotate(a*1.42);
-  for(let k of [1,-1]){
-   let foot=-21*wave*k,fy=hip-3-15*Math.max(0,k*Math.cos(step)),knee=foot*.39-11+7*k*Math.cos(step);
-   foot=foot*(1-a)-a*5*k;fy=fy*(1-a)+a*(34+6*k);knee=knee*(1-a)-a*6;
-   joint(k*3,0,knee,13,10,k>0?'#474942':'#686b5b');
-   joint(knee,13,foot,fy,8,'#554336');joint(foot,fy,foot-8,fy,6,'#36271e')
+  // Each figure has a fixed stride, posture and landing. All motion is a
+  // function of the wave clock so pause and replay never advance the deck.
+  const {sin,cos,sqrt}=Math;
+  const pick=n=>{const k=sin(seed*5.73+n*19.63+8.27)*863.41;return k-Math.floor(k)};
+  const blend=(a,b,q)=>a+(b-a)*q;
+  // Invert j*19 + lane*31 to recover the column without touching wave order.
+  const number=(seed*18)%31,lane=(seed-19*number)/31;
+  const mode=(number*3+lane*2)%5,dir=mode===1||mode===4?1:-1;
+  const age=Math.max(0,when),speed=.56+.21*pick(1);
+  const u=age/speed,down=ease(u),buckling=ease(u/.54),sprawl=ease((u-.24)/.78);
+  const pitch=dir*(1.505+pick(2)*.217);
+  const lean=-.23-.22*pick(3);
+  const stride=2*Math.PI*(f*(2.44+.28*pick(4))+pick(5));
+  // The same runner can be at the edge before his start, moving, or
+  // braced at the trench. The original camera clock is never rescheduled.
+  const moving=ease(f/.18)*(1-ease((f-4.25-.15*(number%3)-(state.practice?.38:0))/.2));
+  const load=sin(stride)*moving,runTilt=lean+.053*load;
+  const jerk=sin(Math.PI*bounds(u/.46))*(mode===2?-.14:.28);
+  const thud=sin(Math.PI*bounds((u-.86)/.35))*2.1;
+  const tuck=mode===2||mode===4;
+  const rot=blend(runTilt,pitch,ease((u-(tuck?.19:.04))/(tuck?.79:.9)))+jerk;
+  // A few metres of lateral variation while running. At rest keep bodies
+  // clear of the unit labels printed between the three practice lanes.
+  const sidestep=7*sin(Math.PI*bounds(f/4.45))*sin(2.75*f+seed);
+  const margin=state.practice&&lane<2?Math.min(0,(lane?487:281)-y):0;
+  const dx=down*(dir*7-5*pick(8)),dy=sidestep*(1-down)+down*(pick(9)*13-7+margin);
+  const hip=blend(32-2.5*cos(2*stride)*moving-2*pick(12),8,.59*buckling+.41*down)+thud;
+  const c=cos(rot),s=sin(rot);
+  const size=.87+.12*pick(13);
+  const uniform=['#767762','#6f7464','#676c5f','#787868'][Math.floor(4*pick(14))];
+  const hide='#574231',skin=['#c38e68','#d39f73','#c89c77'][seed%3];
+  const point=(a,b)=>[dx+c*a-s*b,dy-hip+s*a+c*b];
+  const link=(a,b,w,col)=>joint(a[0],a[1],b[0],b[1],w,col);
+  const ball=(a,r,col)=>disc(a[0],a[1],r,col,true);
+  // Solve the two connected bones to keep each knee or elbow bent as the
+  // corresponding foot or hand reaches a fixed contact point.
+  function bend(from,to,len,side){
+   const x=to[0]-from[0],y=to[1]-from[1],d=Math.max(.01,Math.hypot(x,y));
+   const r=side*sqrt(Math.max(0,len*len-.25*d*d))/d;
+   return [from[0]+x*.5-y*r,from[1]+y*.5+x*r]
   }
-  g.rotate(-(.42+.04*wave)*(1-a));joint(0,-1,-1,-24,24,'#696f61');
-  joint(14,-24,15,-7,12,'#70523b');joint(11,-24,15,-24,8,'#977042');
-  ln(9,-29,-3,-4,'#443623',5);ln(8,-29,-4,-4,'#b4a181',2);joint(-10,-2,11,-2,6,'#53402f');
-  // Let the rifle drop into the mud instead of pointing up from a fallen body.
-  g.save();g.translate(-3+7*a,-16);g.rotate(-a*1.28);
-  joint(0,0,-44,11,4,'#724b30');joint(-45,11,-60,15,2,'#7e7d77');g.restore();
-  joint(1,-23,11,-13,8,'#747b71');joint(11,-13,-7,-14,7,'#636958');disc(-6,-13,4,'#c28b5b',true);
-  joint(-10,-20,-26,-10,7,'#6c6d5e');disc(-26,-10,4,'#d6a278',true);
-  disc(-3,-35,10,'#d1996a',true);ln(-11,-35,-7,-35,ink,2);
-  disc(-2,-42,13,'#484f49',true,11);joint(-16,-40,11,-40,3,'#777e72');joint(5,-37,10,-35,6,'#4b534b');ln(-10,-46,1,-49,'#989c8e',2.5);
+  g.save();g.translate(x,y);g.scale(size,size);
+  disc(dx+2,dy+2,23+24*down,'#160f0e8e',false,6+down*5);
+  if(age>0&&blood){
+   const stain=ease((u-.41)/1.07);
+   if(stain>0){
+    disc(dx+dir*16,dy+1,23*stain,'#74161bc4',false,8*stain);
+    disc(dx+dir*30,dy+3,10*stain,'#74161bba',false,5*stain)
+   }
+   if(age<.39)for(let h=0;h<6;h++){
+    const a=age/.39,b=pick(50+h);
+    disc(a*(21+b*45),-46-(b*34+14)*a+64*a*a,1.5+1.2*pick(h+76),'#931b1c')
+   }
+  }
+  function leg(side){
+   const near=side===1;
+   const cycle=load*side,lift=moving*Math.max(0,side*cos(stride));
+   const origin=[dx+3*side*(1-down),dy-hip+side*1.8*down];
+   const boot=[side*(13-11*moving)-18*cycle+7*lift, -4-lift*(13+6*pick(20))];
+   const knee=bend(origin,boot,18,1);
+   // Falling feet lag the torso. One knee folds in and the other leg
+   // straightens, with projected depth giving a new silhouette on each hit.
+   const folded=(mode===2||mode===3&&near||near===(pick(6)>.52));
+   const len=folded?21+8*pick(21):32+4*pick(22);
+   const off=(near?1:-1)*(4+8*pick(near?23:24));
+   const kn=[blend(knee[0],dx-dir*(folded?9:17),.4*buckling+.6*sprawl),
+             blend(knee[1],dy-5+off*.68-(folded?(tuck?12:6):0),.49*buckling+.51*sprawl)+4*sin(Math.PI*buckling)];
+   const ft=[blend(boot[0],dx-dir*len,sprawl),blend(boot[1],dy+off-4,sprawl)-sin(Math.PI*sprawl)*(near?4:13)];
+   const toe=[ft[0]+blend(-8,dir*3+off*.24,sprawl),ft[1]+blend(1+lift*6,near?6:-5,sprawl)];
+   link(origin,kn,10,near?uniform:'#52584e');
+   link(kn,ft,8,near?'#675441':'#514536');
+   link(ft,toe,6,'#3e3028');
+   if(near)ln(kn[0],kn[1],ft[0],ft[1],'#9d896b',1.1)
+  }
+  leg(-1);leg(1);
+  // The rifle tumbles independently as the hands let go.
+  const swing=moving*sin(2*stride+.63*pick(31)),lift=pick(32);
+  const grip=point(-8,-17+1.8*swing);
+  const drop=ease((u-.16)/.69),axis=blend(-.32*moving-.23*lift+.055*swing,(pick(33)-.5)*.55,drop);
+  const stock=[blend(grip[0],-12+54*pick(34),drop),blend(grip[1],dy+9+6*pick(35),drop)-5*sin(Math.PI*drop)];
+  const shaft=(n,h=0)=>[stock[0]-n*cos(axis)-h*sin(axis),stock[1]-n*sin(axis)+h*cos(axis)];
+  const farHand=shaft(19);
+  const rearHand=shaft(1);
+  function arm(near){
+   const shoulder=point(near?2:-4,-22);
+   const side=near?1:-1;
+   const q=ease((u-(near?.16:.09))/.74);
+   const hand=near?rearHand:farHand;
+   const along=near?(pick(38)*37+2):(36+18*pick(39));
+   const palm=[blend(hand[0],dx+dir*along,q),blend(hand[1],dy-5+side*(5+9*pick(near?40:41)),q)];
+   const elbow=bend(shoulder,palm,13.7,near?-1:-.62);
+   const elbowLand=near?[dx+dir*(9+19*pick(42)),dy+3+7*pick(43)]:[dx+dir*31,dy-12-4*pick(45)];
+   const jointAt=[blend(elbow[0],elbowLand[0],q),blend(elbow[1],elbowLand[1],q)];
+   link(shoulder,jointAt,8,near?uniform:'#4f594d');
+   link(jointAt,palm,7,near?'#797c68':'#555c4b');
+   ball(palm,3.85,skin)
+  }
+  arm(false);
+  g.save();g.translate(dx,dy-hip);g.rotate(rot);
+  joint(0,-1,-1,-24,22,uniform);
+  joint(14,-24,15,-6,12,'#725336');joint(11,-24,15,-24,8,'#987649');
+  ln(10,-29,10,-21,'#483323',2);ln(16,-20,16,-9,'#493829',2.2);
+  ln(-9,-26,4,-26,'#948c71',2.3);
+  ln(9,-27,-5,-4,'#332c25',5);ln(8,-27,-5,-4,'#c3ad82',2);
+  joint(-10,-2,10,-2,5,'#4d3d2d');
+  disc(-5,-3,3.4,'#8c6d47',true);
+  if(blood&&age>0)disc(-4,-18,4.5,'#741d1c');
   g.restore();
+  link(shaft(-7),shaft(29),4.2,'#745035');
+  link(shaft(29),shaft(49),2,'#888e84');
+  ln(...shaft(4,-1.5),...shaft(35,-1.5),'#a49477',1.4);
+  arm(true);
+  const head=point(-4,-35),hc=head[0],hy=head[1]+4*down*(dir>0?1:-1);
+  g.save();g.translate(hc,hy);g.rotate(rot*.77);
+  disc(0,0,9,skin,true,10);disc(-8,1,2.9,skin);
+  ln(-8,0,-5,0,ink,1.9);
+  ln(-8,4,-5,4,'#814d39',1.8);
+  if(pick(30)>.41)ln(-8,2,-4,3,'#4d3324',2);
+  if(pick(7)>.43&&age>.067){
+   ln(-4,-7,1,-7,'#463529',5);ln(1,-7,5,-4,'#463529',6)
+  }
+  ln(4,-6,6,1,'#432d22',5);
+  g.restore();
+  // Some helmets stay on. Others shear off, strike the ground, bounce
+  // briefly and settle to one side of the body.
+  const fly=pick(7)>.43&&age>.067;
+  let hx=hc+7*s+1,hy2=hy-8*c,tilt=rot*.62;
+  if(fly){
+   const h=bounds((age-.067)/(.58+.16*pick(15)));
+   const b=bounds((age-.067-(.58+.16*pick(15)))/.26);
+   const l=ease(h/.38),travel=(pick(16)>.57?1:-1)*(56+12*pick(17));
+   const start=-14-7*pick(3);
+   hx=blend(hx,start+(travel-start)*h+Math.sign(travel)*9*b,l);
+   hy2=blend(hy2,-64-52*h+109*h*h+dy-35*b*(1-b),l);
+   tilt=blend(tilt,-.4+Math.sign(travel)*((2.3+2*pick(18))*h+.68*b),l)
+  }
+  if(fly)disc(hx,dy+3,12,'#180e0b8b',false,4);
+  g.save();g.translate(hx,hy2);g.rotate(tilt);
+  disc(0,-1,12,'#484f49',true,9);
+  joint(-14,1,11,1,2.7,'#777e72');joint(6,2,10,5,4,'#4b534b');
+  ln(-8,-4,-1,-8,'#adb094',2);
+  g.restore();g.restore();
   if(!fall)disc(x-10,y-91,8.8,red,true)
  }
  const badge=(x,y,w,text,tone,size=32,border='#fdd488')=>{
@@ -109,8 +236,8 @@ function field(g,t,state,running,blood){
  for(let i=0;i<3;i++){
   const y=ys[i],n=state.enemy[i],breach=state.gaps[i];
   if(!running){
-   const tags=[i===state.gun?'GUN':'',i===state.res?'RESERVES':'',i===state.wall?'WALL':''].filter(Boolean);
-   if(tags.length)badge(533,y-55,277,tags.join(' + '),gold,30,gold);
+   const tags=[i===state.struck?'HIT −1':'',i===state.gun?'GUN':'',i===state.res?'RESERVES':'',i===state.wall?'WALL':''].filter(Boolean);
+   if(tags.length)badge(533,y-55,Math.min(530,277+Math.max(0,tags.length-2)*101),tags.join(' · '),state.struck===i?'#ffb38f':gold,30,gold);
    badge(533,y,277,'CAN STOP '+state.stops[i],blue,36,blue);
    badge(985,y,245,n+' ATTACKING','#ffa38f',35,red);
    // Keep the forecast on the same line as the two numbers. A two-line
@@ -139,9 +266,16 @@ function field(g,t,state,running,blood){
    const hitAt=1.13+((j*7+i*4)%12)*.235;
    const when=survives?-1:live-hitAt;
    const clock=when>0?hitAt:Math.min(speed,live);
-   const x=1410+Math.floor(j/4)*47-Math.min(1,clock/speed)*(1210+Math.floor(j/4)*47)+10*Math.sin(j*3.4)-36*ease(when/.4);
-   const h=y+45+depth+(i===0?34:0)+Math.sin(clock*2.5+seed)*6;
-   man(x,h,seed,clock,when,when>=0);
+   const crossing=state.practice&&survives;
+   const entry=crossing?ease((live-speed+.56)/.94):0;
+   const x=1410+Math.floor(j/4)*47-Math.min(1,clock/speed)*(1210+Math.floor(j/4)*47)+10*Math.sin(j*3.4)-36*ease(when/.4)-entry*(127-j*105);
+   const h=y+45+depth+(i===0?34:0)+Math.sin(clock*2.5+seed)*6+entry*(6-38*j);
+   if(entry>0){
+    g.save();g.globalAlpha=entry;
+    disc(x-10,h-39,47,'#5b131adb',false,64);
+    g.lineWidth=5;g.strokeStyle=red;g.stroke();g.restore()
+   }
+   man(x,h,seed,crossing?Math.min(live,speed+.38):clock,when,when>=0);
    if(!survives)fire(i===state.gun?364:282,y-5,x,h-39,when+.165,.165)
   }
   if(i===state.gun&&t>1.21&&t<4.92){
@@ -152,6 +286,31 @@ function field(g,t,state,running,blood){
  }
  g.restore()
 }
+// Optional practice replays the same wave after each tap. No game supplies,
+// casualty counters, random draws or timers are touched by this renderer.
+window.practice17=function(g,t,swapped,ammo,blood){
+ const base=[4,3,4],enemy=[4,8,8],gun=swapped?1:2,res=swapped?2:1;
+ const state={base,enemy,gun,res,through:0,practice:true,...window.defenseForecast(base,enemy,gun,res,ammo)};
+ const clock=Math.min(6.4,Math.max(0,t));
+ field(g,clock,state,true,blood);
+ if(clock<5.6&&typeof window.impact==='function')window.impact(g,'march',clock,gun,0,blood);
+ // Leave the three running lanes open. Show firepower before the action
+ // and keep it visible after the men have crossed for a direct comparison.
+ g.save();
+ g.font='700 32px Field, sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const label=(x,y,w,text,color)=>{
+  g.fillStyle='#071829f7';g.strokeStyle=color;g.lineWidth=2;
+  g.fillRect(x-w/2,y-24,w,48);g.strokeRect(x-w/2,y-24,w,48);
+  g.fillStyle=color;g.fillText(text,x,y,w-18)
+ };
+ for(let i=0;i<3;i++){
+  const y=[128,331,537][i],unit=gun===i?'GUN':res===i?'RESERVES':'RIFLES';
+  label(513,y,345,letters[i]+' · '+unit+' · CAN STOP '+state.stops[i],blue);
+  label(975,y,217,enemy[i]+(clock>=5.85?' ATTACKED':' ATTACKING'),'#ffa38f')
+ }
+ g.restore();
+ return state.thru
+};
 window.startDefense10=function(api){
  const rand=n=>api.rand?api.rand(n):Math.floor(Math.random()*n);
  const labels=['A · Craters','B · Wire gap','C · Ruins'];
@@ -165,15 +324,23 @@ window.startDefense10=function(api){
   Object.assign(state,window.defenseForecast(state.base,state.enemy,state.gun,state.res,state.extra))
  }
  function prepare(){
-  const gaps=drawWave(wave,rand,api.heavy);
+  const gaps=drawWave(wave,rand,api.heavy,!api.bombard,![0,1,2].includes(api.wall));
   state={base:base.slice(),enemy:base.map((n,i)=>n+gaps[i]),gun:-1,res:-1,extra:false,through:breaks};
-  // Casualties take one rifle group off duty. A small wave remains beatable without extra ammunition.
-  const i=depleted(gaps,api.fit-dead-hurt);
+  // Older saves retain their original defense arithmetic. In new missions
+  // the strike takes a rifle group off the line before the class deploys.
+  const i=api.bombard?api.target(wave):depleted(gaps,api.fit-dead-hurt);
   if(i>=0){
    state.base[i]=Math.max(2,state.base[i]-1)
   }
   if([0,1,2].includes(api.wall)){state.wall=api.wall;state.base[api.wall]++}
-  choose('gun')
+  if(!api.bombard){choose('gun');return}
+  state.struck=i;
+  const loss=state.shellHits=Math.min(2+wave,Math.max(0,api.fit-dead-hurt));
+  const killed=state.shellDead=Math.min(loss,wave);
+  api.bombard(wave,i,loss,killed,()=>{
+   dead+=killed;hurt+=loss-killed;api.loss(dead+hurt);
+   choose('gun')
+  })
  }
  function choose(what){
   totals();
@@ -188,8 +355,8 @@ window.startDefense10=function(api){
    }
   }));
   api.show('Wave '+(wave+1)+'/2 · '+(gun?'Place the gun':'Send reserves'),options,fieldPaint,
-   gun?'Where is the biggest gap? Tap a route for the machine gun (+5).':
-    'Gun at '+letters[state.gun]+'. Send reserves (+3) to any route, even '+letters[state.gun]+'.','place13',false)
+   (state.extra?'Ammo on. ':'')+(gun?(state.shellHits?'Shells hit '+letters[state.struck]+' (−1 defense). Place the gun (+5).':'Where is the biggest gap? Tap a route for the machine gun (+5).'):
+    'Gun at '+letters[state.gun]+'. Send reserves (+3) to any route, even '+letters[state.gun]+'.'),'place13',false)
  }
  function check(){
   totals();
@@ -214,6 +381,9 @@ window.startDefense10=function(api){
  }
  function run(){
   if(state.extra)mag--;
+  if(api.advance)api.advance(wave,attack);else attack()
+ }
+ function attack(){
   const queue=[[.07,'move',.33],[.65,'boom',.42],[1.28,'maxim',.4],[2.3,'burst',.31],[3.32,'volley',.31],[4.15,'boom',.42]];
   let ended=false;
   api.show('Counterattack · '+(wave+1)+'/2',[],(g,t)=>{
@@ -231,21 +401,23 @@ window.startDefense10=function(api){
  }
  function tally(close){
   breaks+=state.thru;
-  const hits=Math.min(Math.max(0,api.fit-dead-hurt),2+state.thru+wave+(close?2:0));
-  const killed=Math.min(hits,Math.max(close?3:0,Math.floor((hits+wave)/3)));
-  dead+=killed;hurt+=hits-killed;api.loss(dead+hurt);
+  // Wave totals include the men already taken off duty in the bombardment.
+  const shell=state.shellHits||0,prior=state.shellDead||0;
+  const hits=Math.min(Math.max(0,api.fit-dead-hurt)+shell,2+state.thru+wave+(close?2:0));
+  const killed=Math.min(hits-shell+prior,Math.max(prior,close?3:0,Math.floor((hits+wave)/3)));
+  dead+=killed-prior;hurt+=hits-killed-(shell-prior);api.loss(dead+hurt);
   state.through=breaks;state.tallied=true;
   api.report?.({wave:wave+1,gun:state.gun,res:state.res,extra:state.extra,through:state.thru,killed,hurt:hits-killed});
   const held=breaks<limit,done=!held||wave===1;
   const gaps=state.gaps.map((n,i)=>n?letters[i]+' ('+n+')':'').filter(Boolean);
-  const reason=gaps.length?'Through '+gaps.join(', ')+'. '+(held?(done?'Both waves fought off.':'Five in total breaks the line.'):'The company must retreat.'):'No one got through. Shellfire still caused casualties.';
+  const reason=gaps.length?'Through '+gaps.join(', ')+'. '+(held?(done?'Both waves fought off.':'Five in total breaks the line.'):'The company must retreat.'):state.shellHits?'No one got through. Shellfire hit '+state.shellHits+' defenders at '+letters[state.struck]+'.':'No one got through. Shellfire still caused casualties.';
   const next=()=>{
    if(done){
     api.end({dead,hurt,held,breaks,summary:held?(api.held?'Two waves stopped. The captured trench held.':'Two waves stopped. The original trench held.'):'The counterattack forced a retreat.'})
    }else{wave++;prepare()}
   };
   api.show('Wave '+(wave+1)+'/2 · '+(held?'Line held':'Line lost'),
-   [{title:done?'See results':'Next wave',sub:killed+' killed · '+(hits-killed)+' wounded',tap:next}],
+   [{title:done?'See results':'Next wave',sub:(state.shellHits?'Wave total · ':'')+killed+' killed · '+(hits-killed)+' wounded',tap:next}],
    (g,t)=>field(g,6.4,state,true,api.blood),reason)
  }
  prepare()
