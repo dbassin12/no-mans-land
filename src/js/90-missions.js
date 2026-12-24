@@ -197,7 +197,7 @@ class Dusk extends ZeroHour {
   constructor(down) { super(); this.id = 'dusk'; this.noLift = false; this.down = down || []; this.safe = true; this.left = [105, 92, 84][Opt.level]; this.total = this.left; this.goalText = 'Bring in the wounded.'; this.noLow = true; this.strangers = 0; }
   build() {
     const W = this.field('dusk16', .12); this.belt(116, 3.4, 5, true, true); this.belt(123, 3.4, 7, true, true); this.belt(129.7, 3.2, 8, true, true); this.gunX = 9e3; this.xmin = .8; this.xmax = 134; Camp.eraId = 'dusk';
-    const fit = Camp.able().filter(id => !this.down.some(d => d.id === id)), id = fit.includes(Camp.s.lead) ? Camp.s.lead : fit[0]; if (id) { this.P = this.soldier(id, 1.6, { gun: false }); Camp.s.lead = id; } else { this.P = W.add(newMan({ x: 1.6, name: 'A stretcher-bearer', gun: false, kit: { n: 'br', hat: 'brodie', stache: 1 }, hp: 3, hpm: 3, trick: null })); this.P.inv = 0; }
+    const fit = Camp.able().filter(id => !this.down.some(d => d.id === id)), id = fit.includes(Camp.s.lead) ? Camp.s.lead : fit[0]; if (id) { this.P = this.soldier(id, 1.6, { gun: false }); Camp.s.lead = id; } else { this.P = W.add(newMan({ x: 1.6, name: 'A bearer', gun: false, kit: { n: 'br', hat: 'brodie', stache: 1 }, hp: 3, hpm: 3, trick: null })); this.P.inv = 0; }
     this.down.forEach(d => { const x = clamp(d.x, 9, 131), m = W.add(newMan({ x, name: MEN[d.id].name, id: d.id, dir: R() < .5 ? 1 : -1, kit: Object.assign({ n: 'br' }, MEN[d.id].kit, { hat: 'brodie' }) })); m.y = this.L.at(x); this.wound(m, { mate: 1, id: d.id }); });
     const holes = [22, 41, 59, 76.5, 94].filter(x => !this.down.some(d => Math.abs(d.x - x) < 3)); holes.slice(0, Math.max(2, 5 - this.down.length)).forEach((x, i) => { const m = W.add(newMan({ x: x + .4, name: 'a man you don’t know', kit: { n: 'br', hat: 'brodie', hair: ['#4a3524', '#8a5a2e', '#231a17', '#a9753c', '#5b4a3c'][i], stache: i % 2 } })); m.y = this.L.at(m.x); const w = this.wound(m, { stranger: 1 }); w.a.label = 'Pick him up'; });
     [[30, 'dead'], [52, 'dead'], [88, 'dead'], [104, 'dead']].forEach(([x, a], i) => { const m = W.add(newMan({ x, act: a, dir: i % 2 ? 1 : -1, gun: false, z: -2, kit: { n: 'br', hat: i % 2 ? 'none' : 'brodie', pack: 1 } })); m.y = this.L.at(x); m.tilt = this.L.slope(x, .7); m.out = true; });
@@ -252,7 +252,7 @@ class Bearers extends Mission {
 
 /* ================= 11 November 1918 ================= */
 class LastRun extends Mission {
-  constructor() { super('m18'); this.noLift = true; this.goalText = 'Reach the forward post before 10:58.'; this.min = 0; this.perMin = [13, 11, 9][Opt.level]; this.ct = 0; this.nextS = 4; this.phase = 'run'; }
+  constructor() { super('m18'); this.noLift = true; this.goalText = 'Reach the forward post before 10:58.'; this.min = 0; this.perMin = [14, 12, 9.5][Opt.level]; this.ct = 0; this.nextS = 4; this.phase = 'run'; }
   build() {
     const W = this.world('mist18', -18, 262, 18, { guns: .35, rough: .8 }), L = this.L; L.flat(-6, 2); this.dig([[17, 1.4, .7], [28, 1.6, .8], [40, 1.7, .85], [51, 1.5, .75], [68.5, 1.7, .85], [97, 1.6, .8], [108, 1.8, .9], [142, 1.5, .75], [186, 1.7, .85], [197, 1.6, .8]]);
     L.each(149, 175, (x, h) => h - 1.15 * sstep(149, 153, x) * sstep(175, 171, x)); L.crater(82, 5.2, 1.7, .05); L.pool(82, .55); { const y0 = L.at(77), y1 = L.at(87.2); this.boards.push({ x: 82.1, w: 10.6, y0, y1, keep: 1 }); W.prop('bridge', 82.1, { y: (y0 + y1) / 2 + .1, s: 1.3 }); }

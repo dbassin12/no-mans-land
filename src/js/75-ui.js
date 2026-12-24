@@ -19,9 +19,10 @@ const UI = (() => {
 
     /* ---------- HUD ---------- */
     play(m) {
-      mission = m; if (!m.pads) $('#toast').classList.remove('on'); show(hud, true); padsOn(); $('#who').hidden = !m.P; lastPip = ''; if (m.P) { $('#who b').textContent = m.P.name; U.pips(m.P); } U.goal(m.goalText || ''); show($('#eye'), !!m.stealth); U.noClock(); show($('#lungsW'), false); U.ctx(null); U.trick(null); U.padMode(''); show($('#plow'), !m.noLow); lastEye = -1; U.alarm(0, 0); U.lowIcon(false);
+      mission = m; if (!m.pads) $('#toast').classList.remove('on'); show(hud, true); padsOn(); $('#who').hidden = !m.P; lastPip = ''; if (m.P) { U.who(m.P.name); U.pips(m.P); } U.goal(m.goalText || ''); show($('#eye'), !!m.stealth); U.noClock(); show($('#lungsW'), false); U.ctx(null); U.trick(null); U.padMode(''); show($('#plow'), !m.noLow); lastEye = -1; U.alarm(0, 0); U.lowIcon(false);
     },
     off() { mission = null; $('#toast').classList.remove('on'); show(hud, false); pads.classList.remove('on'); U.clearSay(); $('#hint').classList.remove('on'); $('#note').classList.remove('on'); $('#cardin').classList.remove('on'); },
+    who(n) { $('#who b').textContent = /^A /.test(n) ? n[2].toUpperCase() + n.slice(3) : V.portrait ? n.split(' ')[0] : n; },   // first names only where the screen is narrow
     padMode(k) { pads.classList.toggle('solo', k === 'act'); pads.classList.toggle('none', k === 'none'); },   // which thumb buttons make sense just now
     pips(m) { const k = m.hp + '/' + m.hpm; if (k === lastPip) return; lastPip = k; const p = $('#who .pips'); p.innerHTML = ''; for (let i = 0; i < m.hpm; i++) p.append(el('i', i < m.hp ? '' : 'off')); p.setAttribute('aria-label', `${m.hp} of ${m.hpm} hits left`); },
     goal(t) { $('#goal').textContent = t; },
@@ -48,7 +49,7 @@ const UI = (() => {
     /* ---------- panels ---------- */
     busy: () => !panel.hidden || !screen_.hidden,
     closePanel() { show(panel, false); panel.innerHTML = ''; onKey = null; padsOn(); },
-    openPanel(n) { openT = performance.now(); if (V.h < 560) $('#toast').classList.remove('on'); panel.innerHTML = ''; panel.append(n); show(panel, true); panel.scrollTop = 0; pads.classList.remove('on'); $('#hint').classList.remove('on'); },
+    openPanel(n) { openT = performance.now(); panel.innerHTML = ''; panel.append(n); show(panel, true); panel.scrollTop = 0; if (panel.getBoundingClientRect().top < $('#toast').getBoundingClientRect().bottom + 6) $('#toast').classList.remove('on'); pads.classList.remove('on'); $('#hint').classList.remove('on'); },
     face(id, hat) { const c = document.createElement('canvas'); c.width = 220; c.height = 295; c.getContext('2d').drawImage(portrait(id, hat === undefined ? MEN[id].hat || eraHat(Camp.era()) : hat), 0, 0, 220, 295); c.setAttribute('role', 'img'); c.setAttribute('aria-label', MEN[id].name); return c; },
     talk(lines, done) {
       let i = 0; const box = el('div', 'line'), t = el('div', 't'); box.tabIndex = -1;
@@ -78,7 +79,7 @@ const UI = (() => {
     },
     controls: () => (V.touch ? 'Left thumb: walk. Right thumb: get down, get up, and a button that appears when there is something to do. Hold that button until the ring fills.' : '<kbd>&#9664;</kbd><kbd>&#9654;</kbd> or <kbd>A</kbd><kbd>D</kbd> move. <kbd>Space</kbd> or <kbd>&#9660;</kbd> get down, again to get up. <kbd>E</kbd> do the thing in front of you, held until the ring fills. <kbd>Esc</kbd> pause. <kbd>M</kbd> sound.'),
     options(n) {
-      const w = el('div'); const draw = () => { w.innerHTML = ''; w.append(signB(`Sound: ${Opt.sound ? 'on' : 'off'}`, '', () => { U.toggleSound(); draw(); }), signB(`Flashes and shaking: ${Opt.calm ? 'reduced' : 'full'}`, '', () => { Opt.calm = !Opt.calm; saveOpt(); draw(); }), signB(`Difficulty: ${['Recruit', 'Regular', 'Old soldier'][Opt.level]}`, ['More hits, slower sentries, longer warnings.', 'A fair fight, more or less.', 'Fewer hits, sharper sentries. You were warned.'][Opt.level], () => { Opt.level = (Opt.level + 1) % 3; saveOpt(); draw(); })); }; draw(); n.append(w);
+      const w = el('div'); const draw = () => { w.innerHTML = ''; if (document.fullscreenEnabled) w.append(signB(`Full screen: ${document.fullscreenElement ? 'on' : 'off'}`, '', () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p) p.then(draw, () => { /* the browser said no */ }); })); w.append(signB(`Sound: ${Opt.sound ? 'on' : 'off'}`, '', () => { U.toggleSound(); draw(); }), signB(`Flashes and shaking: ${Opt.calm ? 'reduced' : 'full'}`, '', () => { Opt.calm = !Opt.calm; saveOpt(); draw(); }), signB(`Difficulty: ${['Recruit', 'Regular', 'Old soldier'][Opt.level]}`, ['More hits, slower sentries, longer warnings.', 'A fair fight, more or less.', 'Fewer hits, sharper sentries. You were warned.'][Opt.level], () => { Opt.level = (Opt.level + 1) % 3; saveOpt(); draw(); })); }; draw(); n.append(w);
     },
     toggleSound() { Opt.sound = !Opt.sound; saveOpt(); Snd.unlock(); Snd.setOn(Opt.sound); U.toast(Opt.sound ? 'Sound on' : 'Sound off', 1.2); }
   };

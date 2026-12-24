@@ -95,7 +95,7 @@ kbd { font: 400 20px/1 var(--sign); padding: 1px 8px 2px; background: var(--pain
 .sign.center { text-align: center; }
 
 /* the section as a hand of cards */
-.hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(79px, 1fr)); gap: 12px 9px; }
+.hand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; } @media (min-width: 640px) { .hand { grid-template-columns: repeat(8, minmax(0, 1fr)); } } @media (max-width: 400px) { .hand .man .tr { font-size: 14px; } }
 .hand { align-items: start; }
 .man { position: relative; text-align: left; display: block; width: 100%; }
 .man canvas { width: 100%; height: auto; display: block; }

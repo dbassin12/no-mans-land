@@ -18,7 +18,7 @@ class Trench {
 
   enter() {
     Tex.make(); Camp.eraId = this.era; const s = Camp.s; this.total = this.candle = this.era === 't18' ? 2 : 4;
-    this.P = this.mk(s.lead, 1.6, 'stand'); this.P.dir = 1; UI.play({ goalText: '', pads: true }); $('#plow').hidden = true; $('#who').hidden = false; $('#who b').textContent = MEN[s.lead].name; UI.nerve = true; this.pips();
+    this.P = this.mk(s.lead, 1.6, 'stand'); this.P.dir = 1; UI.play({ goalText: '', pads: true }); $('#plow').hidden = true; $('#who').hidden = false; UI.who(MEN[s.lead].name); UI.nerve = true; this.pips();
     show_($('#candle'), true); this.drawCandle(); this.place(); this.clampCam(true); Snd.amb({ wind: .5, rain: this.E.rain ? .8 : 0, guns: { t14: .06, t15: .3, t16: .95, t17: .5, t18: .12 }[this.era], larks: this.era === 't16' ? .5 : 0, crows: this.era === 't18' ? .5 : 0 });
     this.story = new Flow(this); this.story.begin();
   }
