@@ -11,4 +11,6 @@ Play it at https://dbassin12.github.io/no-mans-land/ on a computer with a keyboa
 
 When you die, you become the next man. The attack, the battalion's numbers and the details of trench life are real. The men are invented. "About and credits" on the title screen says what is true, what is made up, and who made the parts.
 
+David's trench warfare game for the touch board is separate, at https://dbassin12.github.io/no-mans-land/board/.
+
 The readable code is in `source/`. The earlier 2D version is in this repository's history.
