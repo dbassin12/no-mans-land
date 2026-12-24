@@ -142,6 +142,136 @@ var mood10=(()=>{
         g.stroke()
       }
     }
+    // The company in camp. Use the same deterministic scene clock as the
+    // original plates so waiting for a class vote never advances the mission.
+    function glint(x,y,dx,dy,period,offset){
+      const p=frac((t+offset)/period)*period/.72;
+      if(p>1)return;
+      const k=sin(p*pi)**2;
+      glow(x+dx*p,y+dy*p,29,3,'#fff8ca',.75*k);
+      glow(x+dx*p,y+dy*p,10,10,'#fffbea',.55*k)
+    }
+    function lantern(x,y,scale,phase){
+      const f=.78+.12*sin(6.5*t+phase)+.07*sin(t*13.61)+.04*cos(t*21.73+phase);
+      glow(x,y,202*scale,195*scale,'#ff8f2d',.39*f);
+      glow(x,y,71*scale,82*scale,'#ffcf63',.52*f);
+      glow(x+1.1*sin(t*4.2+phase),y-3*sin(t*8.6),14*scale,33*f*scale,'#fffbd9',f)
+    }
+    if(name==='baths13'){
+      // Two curls of steam leave the rim of the uniform boiler.
+      mist(1261,362,-38,-206,36,3.9,'#fffbf2',.24,32,1.1,7);
+      mist(1344,357,-16,-241,51,5.2,'#e6eff8',.21,17,1.2,8);
+      glow(1232,597,64,28,'#ff8025',.36+.14*sin(t*9)+.1*cos(t*15.3));
+      glow(1234,597,16,7,'#fff2ad',.65+.23*cos(t*12));
+      ripples(1201,843,109,18,3,18,2.7,'#fff0d5');
+      waterGleam(1227,874,66,16,'#fff1cc');
+      glint(1456,464,51,-6,6.9,2)
+    }
+    if(name==='ration13'){
+      lantern(200,213,1,0);lantern(798,211,.32,.23);lantern(1189,238,.28,2.7);
+      mist(1070,178,-281,-37,35,10,'#ad96a7',.18,54,.47,5);
+      waterGleam(1014,841,50,59,'#ffd790');
+      waterGleam(906,683,28,14,'#ffcb7c');
+      glint(274,511,43,-1,5.1,.03);glint(415,456,29,-2,7,3.5);
+      glint(1095,660,53,-3,8.2,2.1)
+    }
+    if(name==='pigeon13'){
+      // Floating motes pass through the gap in the clouds behind the bird.
+      const shaft=.54+.4*sin(.79*t);
+      glow(1140,76,151,105,'#fff6ce',.32*shaft+.08);
+      mist(992,249,73,-138,27,5.1,'#3d3740',.31,7,.97,6);
+      for(let i=0;i<15;i++){
+        const p=frac(t/(4+noise(i)*4)+noise(i+6));
+        const x=1076+148*noise(i+66)-p*92+10*sin(p*8+i);
+        const y=76+162*p+13*sin(p*6.1+i);
+        drop(x,y,1+noise(i),'#fff3d0',sin(pi*p)*(.4+.37*shaft))
+      }
+      glint(765,701,58,-13,6.3,4.7);
+      glow(997,301,2.4,2.2,'#fff9dd',.53+.28*sin(1.6*t))
+    }
+    if(name==='mail13'){
+      // Keep the rain outside the dugout. The lamp softly lights the paper.
+      g.save();g.beginPath();g.moveTo(984,109);g.lineTo(1265,70);
+      g.lineTo(1237,594);g.lineTo(1067,651);g.lineTo(991,353);g.closePath();g.clip();
+      rain(.07,.72);
+      glow(1177,114,109,98,'#d8eefe',.37+.09*cos(.87*t));
+      waterGleam(1141,538,51,56,'#afdaf6');
+      ripples(1138,613,82,18,4,23,1.73,'#bfe3ff');
+      g.restore();
+      lantern(603,281,1.2,.33);
+      glow(714,474,203,167,'#ffc06d',.083+.035*cos(4*t)+.02*sin(8.1*t));
+      glow(1390,562,27,21,'#ffc265',.35+.11*sin(6.8*t));
+      mist(1557,607,-14,-81,15,3.2,'#efedf0',.18,10,1.2,5)
+    }
+    if(name==='wire13'){
+      // The star shell blooms and slowly fades. Tiny incandescent fragments
+      // follow separate arcs. The wet wire and puddles catch the same light.
+      const p=frac((t+1.4)/9.7),k=sin(pi*clamp(p*2.28))**2;
+      const f=.16+k*(.73+.05*sin(9.6*t)+.04*cos(14.1*t));
+      glow(1348,94,285,208,'#ffc35d',f*.43);
+      glow(1348,94,82,80,'#fffde2',f*.64);
+      glow(1348,94,151,6,'#ffecaa',f*.85);
+      glow(1218,412,480,201,'#ffdf98',k*.12);
+      for(let i=0;i<16;i++){
+        const a=frac(t/(1.1+noise(i)*.73)+noise(i+61)),dx=150*(noise(i+37)-.63);
+        const x=1347+dx*a,y=94+116*a*a+44*a*(noise(i+1)-.81);
+        line(x,y,x-dx*.018,y-4*a,1+noise(i),'#ffdf91',f*(1-a))
+      }
+      mist(1334,82,-327,-61,38,6.4,'#fff2d3',.23,55,.6,7);
+      mist(1548,225,-636,12,65,11,'#b9c9dc',.23,12,.31,8);
+      waterGleam(1354,375,64,15,'#ffdb91');waterGleam(1197,774,64,10,'#ffdfa0');
+      if(k>.05)glow(1332+93*k,437-26*k,19,4,'#fff6bc',.74*k);
+      glint(795,707,54,-1,9.7,8.7)
+    }
+    if(name==='watch13'){
+      mist(1570,212,-548,20,81,12,'#e5e8ec',.26,97,.35,9);
+      mist(1291,166,92,-82,25,6.1,'#403d49',.26,14,1,6);
+      mist(1469,143,79,-105,38,7,'#656274',.19,45,.84,5);
+      glow(1157,153,146,46,'#ffdf9d',.24+.1*sin(.97*t));
+      waterGleam(1413,321,72,11,'#fff1cc');
+      waterGleam(1142,916,58,18,'#ffeaaa')
+    }
+    if(name==='dusk13'){
+      mist(1169,188,144,-159,45,6.4,'#463940',.33,26,1,7);
+      glow(1153,189,54,23,'#ff7d18',.35+.14*sin(t*7.32)+.06*cos(t*13));
+      glow(1472,158,151,115,'#ffb04e',.3+.07*cos(t*1.2));
+      waterGleam(1476,542,36,28,'#ffe181');
+      waterGleam(1455,625,48,31,'#ffe79c');
+      waterGleam(1452,789,66,52,'#ffbc59');
+      ripples(1366,785,219,31,4,30,2.5,'#ffcf85');
+      ripples(1305,644,69,9,2,20,3.6,'#ffc56e')
+    }
+    if(name==='relief13'){
+      mist(704,144,313,14,55,8.7,'#d5d9e9',.19,67,.58,7);
+      waterGleam(806,745,55,23,'#e9edf1');
+      ripples(829,855,67,24,3,18,2.6,'#e3ebfb');
+      // Faint breath condenses in the cold air, then blows down the trench.
+      for(const [x,y,delay] of [[514,290,0],[1258,365,1.9]]){
+        const p=frac((t+delay)/5.4)*3.7;
+        if(p<1)glow(x+(x<700?1:-1)*p*83,y+10*sin(5*p)-11*p,12+56*p,9+28*p,'#eee9e6',.23*sin(p*pi),true)
+      }
+      glint(336,749,62,15,8.6,5)
+    }
+    if(name==='kit13'){
+      mist(977,112,184,-144,47,6.2,'#43343a',.38,24);
+      glow(1084,117,113,92,'#ffc064',.39+.08*cos(1.1*t));
+      waterGleam(956,426,39,21,'#ffcd96');
+      glint(732,527,57,-40,6.4,4.7);
+      mist(807,116,-216,-36,46,9.7,'#ccb9ad',.16,17,.39,5)
+    }
+    if(name==='works13'){
+      rain(.28,.38);
+      mist(835,199,129,-182,30,5.9,'#3c3842',.31,71);
+      mist(1374,200,147,-147,39,6.3,'#444149',.23,51);
+      glow(1342,129,146,57,'#ffbf67',.3+.12*sin(.8*t));
+      ripples(704,883,164,50,7,28,1.46,'#eff6fc');
+      ripples(363,729,92,29,4,21,1.31,'#fff2c8');
+      waterGleam(362,824,39,38,'#ffd185');
+      for(const [x,y,h] of [[1330,502,98],[1510,547,190],[1564,529,210],[1632,554,211]]){
+        const p=frac(t*(1+noise(x))+.11*x);
+        line(x,y+p*p*h,x+3*p,y+p*p*h-17*p,1.8,'#edf5fc',.59*sin(p*pi))
+      }
+    }
     if(name==='flood'){
       rain(.16,1);
       glow(1432,311,158,140,'#ff9825',.42+.14*sin(11*t)+.061*cos(29*t));

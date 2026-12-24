@@ -125,3 +125,93 @@ h2{font-size:1.86em;text-transform:uppercase;line-height:1.06;letter-spacing:.01
 #stage.boardMap #feedback{max-width:91%;bottom:14.85%;font-size:calc(1.78*var(--u))}
 #choices.orders{gap:calc(.59*var(--u))}
 #result:not([hidden]) ~ #screen .panel{background:#071827}
+
+/* Tap-only defense lesson. The three rows stay in map order. */
+#explain{position:absolute;top:.75%;right:19.2%;width:11.55%;height:8.7%;padding:0;font-size:calc(1.75*var(--u));background:#092033;color:var(--blue);border-color:currentColor;min-height:0}
+#stage.opening #explain{left:1.1%;top:1.4%;width:17%;font-size:calc(2.15*var(--u))}
+#stage.lesson #vitals{display:none}
+#lesson{position:absolute;inset:11.8% 7.5% 23%;text-transform:uppercase;text-align:center;display:grid;grid-template-rows:76% 21%;gap:3%}
+.chalk{border:calc(.18*var(--u)) solid var(--gold);border-radius:calc(.65*var(--u));background:#041526f7;box-shadow:0 .6em 3em #0009;overflow:hidden}
+.chalk table{border-spacing:0;width:100%;height:75%;line-height:1.02;table-layout:fixed}
+.chalk thead th{font-size:calc(2.09*var(--u));padding:.37em 0;background:#163147;color:#f6e8ce}
+.chalk tr>:first-child{width:11%}
+.chalk tr>:nth-child(2){width:27%}
+.chalk tr>:nth-child(3){color:var(--blue)}
+.chalk tr>:nth-child(4){color:#ff9985}
+.chalk tr>:last-child{width:22%}
+.chalk tbody tr>*{border-bottom:1px solid #aac9e054;font-size:calc(2.93*var(--u));letter-spacing:.02em}
+.chalk tbody th{color:var(--gold)}
+.chalk tbody td:nth-child(2){font-size:calc(2.15*var(--u));color:#f7e2b1}
+.chalk tbody td:last-child{font-size:calc(2.37*var(--u));color:#b8edb4}
+.chalk tbody .gap td:last-child{background:#582c28;color:#ffd1c8}
+.chalk tbody .gap{background:#301f2766}
+#worked{height:25%;font-size:calc(2.68*var(--u));display:flex;justify-content:center;align-items:center;gap:.36em;background:#102b3e;line-height:1.1}
+#worked .red{color:#ffab96}#worked .blue{color:var(--blue)}#worked strong{color:var(--gold)}
+#experiments{display:flex;gap:1.4%}
+#experiments button{flex:1;font-size:calc(2.36*var(--u));line-height:1.02;min-height:0;padding:0}
+#experiments small{display:block;font:600 calc(1.55*var(--u))/1.2 Arial,sans-serif;text-transform:none;letter-spacing:0;margin-top:.18em;color:var(--gold)}
+#experiments button[aria-pressed=true]{background:#14466a;color:#fff;border-color:#94dfff}
+#stage.lesson #feedback{font-size:calc(2.04*var(--u));bottom:14.95%}
+#stage.lesson #choices{left:7.5%;right:7.5%}
+@keyframes swapRow{from{transform:translateY(var(--dy));opacity:.2}to{transform:none;opacity:1}}
+@keyframes revealCount{from{opacity:.25;transform:scale(.94)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .chalk td span{display:inline-block;animation:swapRow .42s ease-out both}
+ #worked strong{animation:revealCount .45s ease-out both}
+}
+#plates #watch13{top:7%;height:93%}
+.pauseActions{display:flex;gap:.5em}
+.pauseActions #pace{font-size:.92em;color:var(--blue)}
+#screen .panel{max-height:98%}
+#stage #status.long{font-size:calc(1.93*var(--u))}
+#stage #status{max-width:40%}
+#stage #choices.orders button small{font-size:calc(1.48*var(--u))}
+#stage #choices.orders button:only-child small{font-size:calc(1.62*var(--u))}
+/* Discussion clock. Keep the timer in the picture frame and the choices below it. */
+#debate{
+ position:absolute;z-index:4;top:11.35%;left:50%;transform:translateX(-50%);width:57.5%;height:8.25%;
+ display:grid;grid-template-columns:6.1fr 39.9fr 11.5fr;align-items:stretch;
+ color:var(--ivory);background:#061525f5;border:calc(.13*var(--u)) solid #91cae1;
+ border-radius:calc(.65*var(--u));box-shadow:0 calc(.19*var(--u)) calc(.86*var(--u)) #02081370;
+ box-sizing:border-box;overflow:hidden;pointer-events:none;
+}
+#debate::before,#debatePrompt{display:flex;align-items:center;justify-content:center;line-height:1;text-align:center}
+#debate::before{
+ content:attr(data-clock);font-size:calc(2.48*var(--u));font-variant-numeric:tabular-nums;
+ color:var(--blue);background:#12304a;letter-spacing:.015em
+}
+#debatePrompt{
+ font-size:calc(2.05*var(--u));padding:0 .22em .12em;text-transform:uppercase;
+ letter-spacing:.014em;text-wrap:balance
+}
+#voteNow{
+ pointer-events:auto;min-height:0;padding:0;border:0;box-shadow:none;border-radius:0;
+ font-size:calc(2.06*var(--u));color:#061525;
+ background:linear-gradient(180deg,#ffe28d,#ffbe3a);white-space:nowrap
+}
+#voteNow:focus-visible{outline-color:#182a3e}
+#debate::after,#debateBar{position:absolute;bottom:0;left:0;width:80%;height:7%}
+#debate::after{content:"";background:#345167}
+#debateBar{
+ z-index:1;transform-origin:left center;background:linear-gradient(90deg,#49baff,#a8e6ff);
+ box-shadow:0 0 calc(.55*var(--u)) #49baff80
+}
+#debate[data-phase="2"]::before{color:#ffdc8b}
+#debate[data-phase="2"] #debateBar{background:var(--gold);box-shadow:0 0 calc(.45*var(--u)) #ffbd3888}
+/* On route maps use the top-left HUD slot only. Pin A begins at 10.6% height. */
+#debate.laneVote{top:.75%;left:.68%;transform:none;width:29.45%;height:8.7%;grid-template-columns:3.9fr 17.15fr 8.4fr}
+#debate.laneVote:not([hidden]) ~ #vitals,#debate.laneVote:not([hidden]) ~ #meter{visibility:hidden}
+#debate.laneVote::before{font-size:calc(1.82*var(--u))}
+#debate.laneVote #debatePrompt{font-size:calc(1.61*var(--u));padding:0 .18em .15em}
+#debate.laneVote #voteNow{font-size:calc(1.75*var(--u))}
+#debate.laneVote::after,#debate.laneVote #debateBar{width:71.48%}
+@media(prefers-reduced-motion:no-preference){
+ #debateBar{transition:transform .08s linear}
+ #debate[data-phase="0"] #debatePrompt{animation:revealCount .26s ease-out both}
+ #debate[data-phase="1"] #debatePrompt{animation:discussionCue .28s ease-out both}
+ #debate[data-phase="2"] #debatePrompt{animation:revealCount .26s ease-out both}
+ @keyframes discussionCue{from{transform:translateY(.22em);opacity:.4}to{transform:none;opacity:1}}
+}
+#evidence{position:absolute;bottom:25.8%;left:5%;width:90%;display:flex;gap:1.2%;align-items:stretch;justify-content:center;pointer-events:none}
+#evidence div{flex:1;max-width:43%;font:600 calc(1.68*var(--u))/1.2 Arial,sans-serif;text-align:center;text-wrap:balance;background:#051525f2;border:.1em solid #e6c57f;padding:.45em .48em .56em;border-radius:.38em;box-shadow:0 5px 16px #030a12a8}
+#evidence b{display:block;font:700 calc(2.22*var(--u))/1.1 Field,sans-serif;letter-spacing:.03em;margin-bottom:.22em;text-transform:uppercase;color:var(--gold)}

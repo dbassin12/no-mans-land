@@ -4,7 +4,31 @@
 const bounds=n=>Math.max(0,Math.min(1,n)),ease=n=>bounds(n)**2*(3-2*bounds(n));
 const letters='ABC',ys=[196,425,626];
 const limit=5;
+// The lesson, route previews and battle all use the same rules.
+window.defenseForecast=function(base,enemy,gun,res,extra){
+ const stops=base.map((v,i)=>v+(gun===i?5:0)+(res===i?3:0)+(extra?1:0));
+ const gaps=enemy.map((v,i)=>Math.max(0,v-stops[i]));
+ return {stops,gaps,thru:gaps.reduce((a,b)=>a+b,0)}
+};
 const shuffle=(a,rand)=>{for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function drawWave(wave,rand){
+ const patterns=wave?[[5,4,1],[7,2,0],[4,4,1],[6,3,1]]:[[4,3,1],[5,2,1],[6,2,0],[5,4,0]];
+ return shuffle(patterns[rand(patterns.length)].slice(),rand)
+}
+function depleted(gaps,fit){
+ return fit<95&&gaps.reduce((sum,n)=>sum+Math.max(0,n-3),0)<3?gaps.indexOf(Math.max(...gaps)):-1
+}
+window.defenseIntel13=(deck,fit)=>{
+
+ let at=12;
+ const rand=n=>Math.floor(deck[at++]*n);
+ const forecast=wave=>{
+  const gap=drawWave(wave,rand),i=depleted(gap,fit);
+  if(i>=0)gap[i]++;
+  return gap
+ };
+ return {first:forecast(0),second:forecast(1)}
+};
 const ink='#191917',gold='#ffcc59',blue='#66d1ff',red='#ff6c53';
 function field(g,t,state,running,blood){
  const ln=(x,y,u,v,col,w)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=col;g.lineWidth=w;g.stroke()};
@@ -81,17 +105,18 @@ function field(g,t,state,running,blood){
  for(let i=0;i<3;i++){
   const y=ys[i],n=state.enemy[i],breach=state.gaps[i];
   if(!running){
-   const tags=[i===state.gun?'GUN':'',i===state.res?'RESERVES':''].filter(Boolean);
+   const tags=[i===state.gun?'GUN':'',i===state.res?'RESERVES':'',i===state.wall?'WALL':''].filter(Boolean);
    if(tags.length)badge(533,y-55,277,tags.join(' + '),gold,30,gold);
    badge(533,y,277,'CAN STOP '+state.stops[i],blue,36,blue);
    badge(985,y,245,n+' ATTACKING','#ffa38f',35,red);
    // Keep the forecast on the same line as the two numbers. A two-line
    // classroom prompt otherwise hides part of the bottom route's forecast.
    g.fillStyle='#081827f7';g.fillRect(1265,y-77,387,149);
-   badge(1458,y-29,357,breach?breach+' THROUGH':'COVERED',breach?'#ffb090':'#bbec9d',35,breach?'#ff9262':'#9eca90');
+   badge(1458,y-29,357,breach?n+' − '+state.stops[i]+' = '+breach+' THROUGH':'ALL STOPPED',breach?'#ffb090':'#bbec9d',35,breach?'#ff9262':'#9eca90');
    for(let j=0;j<n;j++){
     const x=1458+(j-(n-1)*.5)*33,py=y+40;
-    disc(x,py,17,'#171d1d',true,12);disc(x,py-1,13,'#657063',true,10);ln(x-15,py+2,x+14,py+2,'#a2a68e',3);disc(x-6,py-15,8,red,true)
+    const passes=j<breach;
+    disc(x,py,17,'#171d1d',true,12);disc(x,py-1,13,passes?red:'#657063',true,10);ln(x-15,py+2,x+14,py+2,passes?'#ffb090':'#a2a68e',3);disc(x-6,py-15,8,passes?red:'#94aab2',true)
    }
    continue
   }
@@ -133,19 +158,17 @@ window.startDefense10=function(api){
   field(g,t,state,false,api.blood)
  };
  function totals(){
-  state.stops=state.base.map((v,i)=>v+(state.gun===i?5:0)+(state.res===i?3:0)+(state.extra?1:0));
-  state.gaps=state.enemy.map((v,i)=>Math.max(0,v-state.stops[i]));
-  state.thru=state.gaps.reduce((a,b)=>a+b,0)
+  Object.assign(state,window.defenseForecast(state.base,state.enemy,state.gun,state.res,state.extra))
  }
  function prepare(){
-  const patterns=wave?[[5,4,1],[7,2,0],[4,4,1],[6,3,1]]:[[4,3,1],[5,2,1],[6,2,0],[5,4,0]];
-  const gaps=shuffle(patterns[rand(patterns.length)].slice(),rand);
+  const gaps=drawWave(wave,rand);
   state={base:base.slice(),enemy:base.map((n,i)=>n+gaps[i]),gun:-1,res:-1,extra:false,through:breaks};
   // Casualties take one rifle group off duty. A small wave remains beatable without extra ammunition.
-  if(api.fit-dead-hurt<95&&gaps.reduce((sum,n)=>sum+Math.max(0,n-3),0)<3){
-   const i=gaps.indexOf(Math.max(...gaps));
+  const i=depleted(gaps,api.fit-dead-hurt);
+  if(i>=0){
    state.base[i]=Math.max(2,state.base[i]-1)
   }
+  if([0,1,2].includes(api.wall)){state.wall=api.wall;state.base[api.wall]++}
   choose('gun')
  }
  function choose(what){
@@ -154,27 +177,36 @@ window.startDefense10=function(api){
   const options=labels.map((label,i)=>({
    title:label,
    sub:(gun?'Gun':'Reserves')+' +'+val+' · '+Math.max(0,state.gaps[i]-val)+' through here',
-   detail:Math.max(0,state.gaps[i]-val)+' would get through here.',
+   detail:letters[i]+' would stop '+Math.min(state.enemy[i],state.stops[i]+val)+' of '+state.enemy[i]+'. '+Math.max(0,state.gaps[i]-val)+' through.',
    tap:()=>{
     api.sayEffect('lock',.36);state[what]=i;
     if(gun)choose('res');else check()
    }
   }));
   api.show('Wave '+(wave+1)+'/2 · '+(gun?'Place the gun':'Send reserves'),options,fieldPaint,
-   gun?'Compare blue with red. The gun stops up to five more on one route.':
-    'Gun on '+letters[state.gun]+'. Send fresh troops to stop up to three more on one route.')
+   gun?'Where is the biggest gap? Tap a route for the machine gun (+5).':
+    'Gun at '+letters[state.gun]+'. Send reserves (+3) to any route, even '+letters[state.gun]+'.','place13',false)
  }
  function check(){
   totals();
-  const options=[
-   {title:'Face wave',sub:state.thru+' through this wave',tap:run},
-   {title:'Move units',sub:'Place both again',tap:()=>{state.gun=state.res=-1;choose('gun')}}
-  ];
-  if(mag)options.push({title:state.extra?'Save ammo':'Use extra ammo',sub:state.extra?'Undo +1 on all routes':'+1 to all for one wave',tap:()=>{state.extra=!state.extra;check()}});
   const total=breaks+state.thru;
-  const forecast=breaks+' already through + '+state.thru+' this wave = '+total+'. ';
+  const thru=state.thru;
+  const options=[
+   {title:'Start wave',sub:total>=limit?'Commit now and retreat':'Lock in · '+thru+' get through',tap:run},
+   {title:'Move units',sub:'Place gun and reserves again',tap:()=>{state.gun=state.res=-1;choose('gun')}}
+  ];
+  if(mag){
+   const after=window.defenseForecast(state.base,state.enemy,state.gun,state.res,!state.extra).thru;
+   const change=thru+' → '+after+' through';
+   options.push({title:state.extra?'Undo ammo':'Use extra ammo',
+    sub:(state.extra?'Remove bonus':'+1 per route')+' · '+change,
+    tap:()=>{state.extra=!state.extra;check()}})
+  }
+  const forecast=wave?breaks+' earlier + '+thru+' now = '+total+' through. ':thru+' through this wave. ';
+  const result=total>=limit?'5 or more means retreat.':wave?'Under 5. You hold the trench.':'5 across both waves means retreat.';
   api.show('Wave '+(wave+1)+'/2 · Check orders',options,fieldPaint,
-   forecast+(total>=limit?'The line will break.':wave===1?'The line will hold.':'Room for '+(limit-1-total)+' more next wave.'))
+   (state.extra?'Ammo on for this wave. ':'')+forecast+result,mag?'checkAmmo':'checkPlain',!state.explained);
+  state.explained=true
  }
  function run(){
   if(state.extra)mag--;
